@@ -519,6 +519,17 @@ if init_script.is_file():
 else:
     check("static", "check_lab_initial_state.py found", False, str(init_script))
 
+# auto-lab Stage 5/6 hard check (c): theme parity — Home, Player and Lab share the canonical shell
+# palette (computed bg / card surface / text color, RGB delta <= 4) in BOTH themes, WCAG >= 4.5:1.
+parity_script = Path.home() / ".vibe/skills/auto-lab/scripts/check_theme_parity.py"
+if parity_script.is_file():
+    par2 = subprocess.run([sys.executable, str(parity_script), "--base", args.base, "--tool", TOOL],
+                          capture_output=True, text=True)
+    check("static", "theme parity: Home/Player/Lab share one shell palette in both themes, WCAG >= 4.5 "
+          "(check_theme_parity.py)", par2.returncode == 0, (par2.stdout + par2.stderr)[-400:])
+else:
+    check("static", "check_theme_parity.py found", False, str(parity_script))
+
 ext = []
 for f in list(docs.rglob("*.css")) + list(docs.rglob("*.js")) + list(docs.rglob("*.html")):
     s = f.read_text(encoding="utf-8", errors="ignore")

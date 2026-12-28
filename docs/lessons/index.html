@@ -29,10 +29,16 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
 </script>
 <style>
 @font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(part-1/fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(part-1/fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(part-1/fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(part-1/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
-:root { --bg: #f3f5f2; --surface: #fff; --ink: #17201c; --muted: #56625c; --line: #d6ddd8; --accent: #1d4ed8; --ok: #0f6b5c;
+:root { --bg: #f6f8fb; --surface: #ffffff; --surface-2: #eef2f6; --border: #d0d7de; --text: #1f2328; --muted: #57606a; --accent: #0f766e;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent-hover: #115e59; --accent-soft: #f0fdfa; --accent-ink: #ffffff; --ok: #0f6b5c;
   --display: "Fraunces", Georgia, "Times New Roman", serif; --body: "Source Sans 3", "Segoe UI", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531; --accent: #6f8fff; --ok: #36b39b; color-scheme: dark; } }
-:root[data-theme="dark"] { --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531; --accent: #6f8fff; --ok: #36b39b; color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e; --accent: #2dd4bf;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent-hover: #5eead4; --accent-soft: #134e4a; --accent-ink: #0d1117; --ok: #36b39b; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e; --accent: #2dd4bf;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent-hover: #5eead4; --accent-soft: #134e4a; --accent-ink: #0d1117; --ok: #36b39b; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }   /* v5.4: the canvas follows the theme — an embedded player never falls back to the default white in dark mode */
 body { margin: 0; padding: clamp(10px, 2.4vw, 26px); background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }

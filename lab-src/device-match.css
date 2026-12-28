@@ -10,14 +10,19 @@
 :root,
 html[data-theme="light"] {
   color-scheme: light;
+  /* canonical Dark Silicon shell palette (lesson-animator/reference/shell-tokens.css),
+     shared verbatim with the home shell and the lessons player */
   --bg: #f6f8fb;
   --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #5f6b80;
-  --border: #e2e8f0;
-  --accent: #1d4ed8;
+  --surface-2: #eef2f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #0f766e;
+  --ink: var(--text);
+  --accent-hover: #115e59;
   --accent-ink: #ffffff;
-  --accent-soft: #e8effd;
+  --accent-soft: #f0fdfa;
   --good: #0f6b3f;
   --good-bg: #e7f6ee;
   --bad: #b02a37;
@@ -37,14 +42,18 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b1220;
-  --surface: #111a2e;
-  --ink: #e5eaf3;
-  --muted: #94a3b8;
-  --border: #24304d;
-  --accent: #7aa2ff;
-  --accent-ink: #0b1220;
-  --accent-soft: #1b2a4a;
+  /* canonical Dark Silicon shell palette (reference/shell-tokens.css) */
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-2: #1c222b;
+  --border: #2b323d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #2dd4bf;
+  --ink: var(--text);
+  --accent-hover: #5eead4;
+  --accent-ink: #0d1117;
+  --accent-soft: #134e4a;
   --good: #4ade80;
   --good-bg: #12291c;
   --bad: #f87171;

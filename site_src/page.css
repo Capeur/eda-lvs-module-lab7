@@ -1,16 +1,21 @@
-/* Lab 07 landing page (LVS device match). Shell tokens follow the standing unified UI layout rules;
-   the lab page itself carries its own token set (device-match.css). */
+/* Lab 07 landing page (LVS device match). Shell tokens = the canonical Dark Silicon
+   palette (lesson-animator/reference/shell-tokens.css), shared verbatim with the
+   lessons player and the interactive lab; enforced by check_theme_parity.py. */
 
 :root {
   --bg: #f6f8fb;
   --surface: #ffffff;
-  --surface2: #eef2f7;
-  --ink: #0f172a;
-  --muted: #5f6b80;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #e8effd;
-  --line: #e2e8f0;
+  --surface-2: #eef2f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #0f766e;
+  --ink: var(--text);
+  --line: var(--border);
+  --surface2: var(--surface-2);
+  --accent-hover: #115e59;
+  --accent-soft: #f0fdfa;
+  --accent-ink: #ffffff;
   --ok: #0f6b3f;
   --ok-bg: #e7f6ee;
   --err: #b02a37;
@@ -26,16 +31,18 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b1220; --surface: #111a2e; --surface2: #1b2a4a; --ink: #e5eaf3; --muted: #94a3b8;
-    --accent: #7aa2ff; --accent-hover: #9db9ff; --accent-soft: #1b2a4a; --line: #24304d;
+    --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e;
+    --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+    --accent: #2dd4bf; --accent-hover: #5eead4; --accent-soft: #134e4a; --accent-ink: #0d1117;
     --ok: #4ade80; --ok-bg: #12291c; --err: #f87171; --err-bg: #2e1518;
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b1220; --surface: #111a2e; --surface2: #1b2a4a; --ink: #e5eaf3; --muted: #94a3b8;
-  --accent: #7aa2ff; --accent-hover: #9db9ff; --accent-soft: #1b2a4a; --line: #24304d;
+  --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e;
+  --ink: var(--text); --line: var(--border); --surface2: var(--surface-2);
+  --accent: #2dd4bf; --accent-hover: #5eead4; --accent-soft: #134e4a; --accent-ink: #0d1117;
   --ok: #4ade80; --ok-bg: #12291c; --err: #f87171; --err-bg: #2e1518;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
