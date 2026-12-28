@@ -161,8 +161,9 @@ def check_lessons(b, lang: str, t: dict, docs_lang: Path) -> None:
     watch(page, problems)
     page.goto(f"{BASE}/{pre}index.html", wait_until="networkidle")
     frame_el = page.locator("iframe.lesson-player")
-    nav = page.locator(".toc a[href='#lessons']")
-    check(lang, "the page shows the lesson player (iframe, nav link) only when lessons/index.html exists"
+    # standing nav rule (2026-12-28): the top nav links the standalone player page DIRECTLY
+    nav = page.locator(".toc a[href='lessons/index.html']")
+    check(lang, "the page shows the lesson player (iframe, direct nav link) only when lessons/index.html exists"
           if player_there else "no lesson player, nav link or section on the page while lessons/index.html is missing",
           (frame_el.count() == 1 and nav.count() == 1 and page.locator("#lessons").count() == 1) if player_there
           else (frame_el.count() == 0 and nav.count() == 0 and page.locator("#lessons").count() == 0 and "lessons/" not in page.content()))
@@ -203,9 +204,13 @@ def check_lessons(b, lang: str, t: dict, docs_lang: Path) -> None:
     others = {"en": ["fr", "zh"], "fr": ["en", "zh"], "zh": ["en", "fr"]}[lang]
     check(lang, f"the player links to the voices in the other languages {others}",
           sorted(l[0] for l in links) == sorted(others), str(links))
+    # standing nav rule (2026-12-28): the player top bar carries BOTH top-window links — back home and
+    # the direct link to the interactive lab (build_player.py emits --next-url there since 2026-12-28).
     back = pg.locator(".pl-links a[target=_top]")
-    check(lang, "a link back to the lab page opens in the top window", back.count() == 1 and back.get_attribute("href").startswith("../index.html"),
-          str(back.count()))
+    hrefs = back.evaluate_all("els => els.map(e => e.getAttribute('href'))")
+    check(lang, "the player top bar links home AND the lab, both opening in the top window",
+          back.count() == 2 and any(h.startswith("../index.html") for h in hrefs)
+          and any("tools/device-match/index.html" in h for h in hrefs), str(hrefs))
     check(lang, "the player's script is running (window.__player)", pg.evaluate("window.__player ? true : false"))
 
     first = parts[0]
@@ -491,6 +496,28 @@ if parity_script.is_file():
           par.returncode == 0, (par.stdout + par.stderr)[:300])
 else:
     check("static", "check_section_parity.py found", False, str(parity_script))
+
+# auto-lab Stage 5/6 hard check (a): bidirectional nav — home, player and lab link to each other
+# (200), expose the EN/FR/ZH switcher + theme toggle, and keep every link relative (subpath-safe).
+nav_script = Path.home() / ".vibe/skills/auto-lab/scripts/check_bidirectional_nav.py"
+if nav_script.is_file():
+    nav = subprocess.run([sys.executable, str(nav_script), str(HERE), "--docs", str(docs),
+                          "--base", args.base], capture_output=True, text=True)
+    check("static", "bidirectional nav: home <-> player <-> lab link to each other + lang/theme switchers "
+          "(check_bidirectional_nav.py)", nav.returncode == 0, (nav.stdout + nav.stderr)[-400:])
+else:
+    check("static", "check_bidirectional_nav.py found", False, str(nav_script))
+
+# auto-lab Stage 5/6 hard check (b): non-empty initial lab state — Step 1 active + board populated
+# + 0/N cleared on load, before any click (Playwright, against the live server).
+init_script = Path.home() / ".vibe/skills/auto-lab/scripts/check_lab_initial_state.py"
+if init_script.is_file():
+    init = subprocess.run([sys.executable, str(init_script), "--base", args.base, "--tool", TOOL,
+                           "--min-cards", "4"], capture_output=True, text=True)
+    check("static", "initial lab load: Step 1 active, board populated, 0/N cleared "
+          "(check_lab_initial_state.py)", init.returncode == 0, (init.stdout + init.stderr)[-400:])
+else:
+    check("static", "check_lab_initial_state.py found", False, str(init_script))
 
 ext = []
 for f in list(docs.rglob("*.css")) + list(docs.rglob("*.js")) + list(docs.rglob("*.html")):

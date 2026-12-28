@@ -24,7 +24,7 @@ with sync_playwright() as p:
         pg.goto(f"{args.base.rstrip('/')}/{prefix}tools/device-match/index.html", wait_until="networkidle")
         pg.add_style_tag(content="html{scroll-behavior:auto!important}")
         pg.wait_for_function("() => window.__labReady === true", timeout=15000)
-        pg.click('[data-step="run-given"]')
+        pg.click('[data-step="warm-up"]')
         pg.click("#btn-run")
         pg.wait_for_timeout(600)
         out = HERE / "site_src/img" / f"lab-{lang}.png"

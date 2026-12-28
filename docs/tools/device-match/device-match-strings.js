@@ -3,15 +3,21 @@
  * Pure data (no DOM, no logic): device-match.js composes the UI from these templates and
  * fills the {placeholders} with values taken from device-match-lab-model.js, so every number
  * on screen comes from running code, never from a string. en / fr / zh carry the SAME shape
- * (tests/test_model_vs_checker.py asserts the key trees are identical). Add a language by
- * adding a key next to "en".
+ * (tools/strings_shape.mjs asserts the key trees are identical at build time). Add a language
+ * by adding a key next to "en".
  *
  * Scope (CURRICULUM_MAP Lab 07 row): match only — the binding plus the type agreement, the
  * verdict entries, the matched/mismatches partition and the counters. Lab 06 is referenced
  * in one sentence (the intro bridge); Lab 08 appears only as the one-sentence handoff hook.
  * No Lab 08+ compare term and no Lab 06 binding-construction term appears anywhere in this
- * file — enforced by the ban scans in tests/test_model_vs_checker.py (the term lists live
- * there, not here, so this scan can never trip over its own documentation).
+ * file — enforced by the ban scans in tools/test_lab_site.py (the term lists live there, not
+ * here, so this scan can never trip over its own documentation).
+ *
+ * Localization status (Dark Silicon Lab UX v2 pass): keys whose en text is byte-identical to
+ * a Stage-4 key keep that key's existing fr/zh translation (verdicts.entry/ok/bad/empty/error,
+ * ruleDeck.r2Ok/r2Bad/r4Val/r5Ok/r5Bad, challenges.warm-up.goal/hint, challenges.all-match.goal/hint).
+ * Every NEW or CHANGED key carries the EN text as a fr/zh PLACEHOLDER pending the lab-localizer
+ * pass (see the UX-v2 upgrade report for the full list).
  */
 
 export const DEFAULT_LANG = "en";
@@ -32,10 +38,22 @@ export const STRINGS = {
     columns: { schematic: "Schematic devices", layout: "Layout devices" },
     cardPins: "pins",
     typeFlipHint: "click a type badge to flip it (nmos ↔ pmos)",
+    board: {
+      title: "Match board",
+      matched: "Matched",
+      mismatches: "Mismatches",
+      hint:
+        "Click a type badge to flip it (nmos ↔ pmos) · click a layout card, then a schematic card, to bind or unbind a pair · or drag a layout card onto a schematic card",
+      noticePickLayout: "Pick a layout card first, then click a schematic card.",
+      selectedNote: "Layout {id} selected — click a schematic card to bind or unbind the pair.",
+      cardAria: "Device {id} ({column}) · type {type}",
+      flipAria: "Flip the type of {id}",
+      verdictOk: "✓",
+      verdictBad: "✗",
+      verdictAria: "Pair {layout} → {schematic}: {verdict}",
+    },
     binding: {
-      title: "Binding table — the claim under test",
-      layoutCol: "layout",
-      schematicCol: "schematic",
+      title: "Bound pairs — the claim under test",
       empty: "(no pairs — an empty table is valid)",
       remove: "remove",
       removeLabel: "Remove pair {layout} → {schematic}",
@@ -64,19 +82,33 @@ export const STRINGS = {
       sandbox: "Sandbox: runs never evaluate a challenge.",
       noChallenge: "Pick a challenge step first.",
     },
-    metrics: {
-      title: "Last run",
-      matched: "matched: {n}",
-      mismatches: "mismatches: {n}",
-      pairs: "bound pairs: {n}",
+    verdicts: {
+      title: "Verdict list — live on this build",
+      entry: "{layout} → {schematic} · type {type} · {verdict}",
+      ok: "match ✓",
+      bad: "MISMATCH ✗",
+      typesDiffer: "{a} vs {b}",
+      empty: "no bound pairs in this build",
       error: "clean error: {msg}",
-      noRun: "no run yet",
-      entries: "{layout} → {schematic} · type {type} · {verdict}",
-      verdictOk: "ok",
-      verdictBad: "MISMATCH",
-      matchedList: "matched list",
-      mismatchList: "mismatches list",
-      none: "(none)",
+    },
+    ruleDeck: {
+      title: "Rule deck — R1–R6 live on this build",
+      r1: "code-point order",
+      r1None: "(none)",
+      r2: "type verdict",
+      r2Ok: "all {n} agree",
+      r2Bad: "{k} of {n} disagree",
+      r2None: "(no bound pairs)",
+      r3: "partition & counters",
+      r3Val: "{m} matched · {x} mismatches",
+      r4: "unbound ignored",
+      r4Val: "{l} layout + {s} schematic ignored",
+      r5: "binding valid",
+      r5Ok: "valid",
+      r5Bad: "dangling",
+      r6: "wire format",
+      r6Ok: "keys complete",
+      r6Bad: "keys missing",
     },
     sandbox: {
       title: "Sandbox",
@@ -133,74 +165,41 @@ export const STRINGS = {
         empty: "(no bound pairs)",
         error: "clean error: {msg}",
       },
-      rules: {
-        title: "Match rules — live on this build",
-        binding: "BINDING",
-        bindingOk: "valid",
-        bindingBad: "dangling",
-        types: "TYPES",
-        typesOk: "all {n} agree",
-        typesBad: "{k} of {n} disagree",
-        unbound: "UNBOUND",
-        unboundVal: "{l} layout + {s} schematic ignored",
-        order: "processing order: {ids}",
-        orderNone: "processing order: (none)",
-      },
     },
     levels: { "Warm-up": "Warm-up", Practice: "Practice", Stretch: "Stretch" },
     challenges: {
-      "run-given": {
-        title: "Run the given match",
+      "warm-up": {
+        title: "Warm-up",
         goal:
           "Run the match on the given inverter — the Lab 06 table, untouched. You should see 2 matched pairs and 0 mismatches.",
         hint: "Click Run match. Nothing is pre-computed: the run is yours.",
       },
-      "flip-layout-type": {
-        title: "Flip a layout type",
+      "type-flip": {
+        title: "Guided type flip",
         goal:
-          "Flip layout device X1 to nmos (it is bound to mp1, a pmos), then run: 1 matched, 1 mismatch.",
-        hint: "Click the type badge on the X1 card in the layout column, then Run match.",
+          "Flip one type badge — layout X1 or schematic mp1 — then run: 1 matched, 1 mismatch, and the verdict entry records the layout device's type.",
+        hint:
+          "Click the type badge on the X1 card (layout column) or the mp1 card (schematic column), then run.",
       },
-      "flip-schematic-type": {
-        title: "Whose type is recorded",
+      "edge-cases": {
+        title: "Edge cases",
         goal:
-          "Flip schematic device mp1 to nmos (X1 stays pmos), then run: the mismatch entry's type field shows pmos — the layout device's type.",
-        hint: "Click the type badge on the mp1 card in the schematic column, then Run match.",
+          "Remove the extra pair X2 → mn2 (unbound devices are ignored: 2 matched, 0 mismatches) — or empty the whole table (valid: 0 matched, 0 mismatches, no error).",
+        hint:
+          "Click the X2 layout card then the mn2 schematic card to unbind, or remove every pair with its × button; then run.",
       },
-      "unbound-ignored": {
-        title: "Unbound devices are ignored",
+      "order-and-errors": {
+        title: "Code-point order & dangling refs",
         goal:
-          "Remove the X2 → mn2 entry, then run: X2 and mn2 appear nowhere in the result — 2 matched, 0 mismatches.",
-        hint: "Click the × on the X2 row of the binding table, then Run match.",
+          "Add the missing pair A0 → mp1 and run: 3 matched / 1 mismatch in code-point order, A0 first — or probe validation with a dangling id (add X9 → mp1, or re-point a pair at mn9): a clean error names the culprit.",
+        hint:
+          "Ids with no card (X9, mn9) go through the pair editor under the board; everything else by clicking cards.",
       },
-      "empty-table-valid": {
-        title: "An empty table is valid",
-        goal: "Remove both binding entries, then run: 0 matched, 0 mismatches, no error.",
-        hint: "Click the × on both rows of the binding table, then Run match.",
-      },
-      "code-point-order": {
-        title: "Code-point order",
-        goal:
-          "The table is missing one pair. Set A0 → mp1, then run: the verdicts come out in code-point order — A0 first — with 3 matched and 1 mismatch.",
-        hint: "Type A0 and mp1 in the pair editor, click Set pair, then Run match. File order would start with x1.",
-      },
-      "flip-to-all-match": {
-        title: "Flip to all-match",
+      "all-match": {
+        title: "Sign-off: all-match",
         goal:
           "On the four-pair table, flip layout device X10 to nmos, then run: all 4 pairs match, in code-point order.",
         hint: "Click the type badge on the X10 card in the layout column, then Run match.",
-      },
-      "dangling-layout-error": {
-        title: "A dangling layout reference",
-        goal:
-          "Set the pair X9 → mp1 (no layout device X9 exists), then run: the tool stops before any verdict with a clean error that names X9.",
-        hint: "Type X9 and mp1 in the pair editor, click Set pair, then Run match.",
-      },
-      "dangling-schematic-error": {
-        title: "A dangling schematic reference",
-        goal:
-          "Set the pair X0 → mn9 (no schematic device mn9 exists), then run: a clean error names mn9 — the schematic side is validated too.",
-        hint: "Type X0 and mn9 in the pair editor, click Set pair, then Run match.",
       },
     },
     footer: { handoffLabel: "Next lab", scopeNote: "Scope: device matching only — binding + type agreement." },
@@ -221,10 +220,22 @@ export const STRINGS = {
     columns: { schematic: "Dispositifs du schéma", layout: "Dispositifs du layout" },
     cardPins: "broches",
     typeFlipHint: "cliquez sur un badge de type pour l'inverser (nmos ↔ pmos)",
+    board: {
+      title: "Plateau de correspondance",
+      matched: "Correspondances",
+      mismatches: "Désaccords",
+      hint:
+        "Cliquez sur un badge de type pour l'inverser (nmos ↔ pmos) · cliquez sur une carte layout, puis une carte schéma, pour lier ou délier une paire · ou glissez une carte layout sur une carte schéma",
+      noticePickLayout: "Choisissez d'abord une carte layout, puis cliquez sur une carte schéma.",
+      selectedNote: "Layout {id} sélectionné — cliquez sur une carte schéma pour lier ou délier la paire.",
+      cardAria: "Dispositif {id} ({column}) · type {type}",
+      flipAria: "Inverser le type de {id}",
+      verdictOk: "✓",
+      verdictBad: "✗",
+      verdictAria: "Paire {layout} → {schematic} : {verdict}",
+    },
     binding: {
-      title: "Table de correspondance — l'affirmation à l'épreuve",
-      layoutCol: "layout",
-      schematicCol: "schéma",
+      title: "Paires liées — l'affirmation à vérifier",
       empty: "(aucune paire — une table vide est valide)",
       remove: "retirer",
       removeLabel: "Retirer la paire {layout} → {schematic}",
@@ -253,19 +264,33 @@ export const STRINGS = {
       sandbox: "Bac à sable : les exécutions n'évaluent jamais un défi.",
       noChallenge: "Choisissez d'abord une étape de défi.",
     },
-    metrics: {
-      title: "Dernière exécution",
-      matched: "correspondances : {n}",
-      mismatches: "désaccords : {n}",
-      pairs: "paires liées : {n}",
+    verdicts: {
+      title: "Liste des verdicts — en direct sur cette construction",
+      entry: "{layout} → {schematic} · type {type} · {verdict}",
+      ok: "correspondance ✓",
+      bad: "DÉSACCORD ✗",
+      typesDiffer: "{a} vs {b}",
+      empty: "aucune paire liée dans cette construction",
       error: "erreur propre : {msg}",
-      noRun: "aucune exécution",
-      entries: "{layout} → {schematic} · type {type} · {verdict}",
-      verdictOk: "ok",
-      verdictBad: "DÉSACCORD",
-      matchedList: "liste des correspondances",
-      mismatchList: "liste des désaccords",
-      none: "(aucun)",
+    },
+    ruleDeck: {
+      title: "Jeu de règles — R1–R6 en direct sur cette construction",
+      r1: "ordre des points de code",
+      r1None: "(aucun)",
+      r2: "verdict de type",
+      r2Ok: "les {n} s'accordent",
+      r2Bad: "{k} sur {n} en désaccord",
+      r2None: "(aucune paire liée)",
+      r3: "partition et compteurs",
+      r3Val: "{m} correspondances · {x} désaccords",
+      r4: "non liés ignorés",
+      r4Val: "{l} layout + {s} schéma ignorés",
+      r5: "liaison valide",
+      r5Ok: "valide",
+      r5Bad: "pendante",
+      r6: "format de fil",
+      r6Ok: "clés complètes",
+      r6Bad: "clés manquantes",
     },
     sandbox: {
       title: "Bac à sable",
@@ -322,74 +347,41 @@ export const STRINGS = {
         empty: "(aucune paire liée)",
         error: "erreur propre : {msg}",
       },
-      rules: {
-        title: "Règles de correspondance — en direct sur cette construction",
-        binding: "LIAISON",
-        bindingOk: "valide",
-        bindingBad: "pendante",
-        types: "TYPES",
-        typesOk: "les {n} s'accordent",
-        typesBad: "{k} sur {n} en désaccord",
-        unbound: "NON LIÉS",
-        unboundVal: "{l} layout + {s} schéma ignorés",
-        order: "ordre de traitement : {ids}",
-        orderNone: "ordre de traitement : (aucun)",
-      },
     },
     levels: { "Warm-up": "Échauffement", Practice: "Pratique", Stretch: "Défi" },
     challenges: {
-      "run-given": {
-        title: "Lancer la correspondance donnée",
+      "warm-up": {
+        title: "Échauffement",
         goal:
           "Lancez la correspondance sur l'onduleur donné — la table du labo 06, intacte. Vous devriez voir 2 paires correspondantes et 0 désaccord.",
         hint: "Cliquez sur Lancer la correspondance. Rien n'est précalculé : l'exécution est à vous.",
       },
-      "flip-layout-type": {
-        title: "Inverser un type layout",
+      "type-flip": {
+        title: "Inversion de type guidée",
         goal:
-          "Inversez le dispositif layout X1 en nmos (il est lié à mp1, un pmos), puis lancez : 1 correspondance, 1 désaccord.",
-        hint: "Cliquez sur le badge de type de la carte X1 dans la colonne layout, puis lancez la correspondance.",
+          "Inversez un badge de type — layout X1 ou schéma mp1 — puis lancez : 1 correspondance, 1 désaccord, et l'entrée de verdict enregistre le type du dispositif layout.",
+        hint:
+          "Cliquez sur le badge de type de la carte X1 (colonne layout) ou de la carte mp1 (colonne schéma), puis lancez.",
       },
-      "flip-schematic-type": {
-        title: "Quel type est enregistré",
+      "edge-cases": {
+        title: "Cas limites",
         goal:
-          "Inversez le dispositif schéma mp1 en nmos (X1 reste pmos), puis lancez : le champ type de l'entrée en désaccord affiche pmos — le type du dispositif layout.",
-        hint: "Cliquez sur le badge de type de la carte mp1 dans la colonne schéma, puis lancez la correspondance.",
+          "Retirez la paire en trop X2 → mn2 (les dispositifs non liés sont ignorés : 2 correspondances, 0 désaccord) — ou videz toute la table (valide : 0 correspondance, 0 désaccord, aucune erreur).",
+        hint:
+          "Cliquez sur la carte layout X2 puis sur la carte schéma mn2 pour délier, ou retirez chaque paire avec son bouton × ; puis lancez.",
       },
-      "unbound-ignored": {
-        title: "Les dispositifs non liés sont ignorés",
+      "order-and-errors": {
+        title: "Ordre des points de code et refs pendantes",
         goal:
-          "Retirez l'entrée X2 → mn2, puis lancez : X2 et mn2 n'apparaissent nulle part dans le résultat — 2 correspondances, 0 désaccord.",
-        hint: "Cliquez sur le × de la ligne X2 de la table de correspondance, puis lancez.",
+          "Ajoutez la paire manquante A0 → mp1 et lancez : 3 correspondances / 1 désaccord dans l'ordre des points de code, A0 en premier — ou testez la validation avec un id pendant (ajoutez X9 → mp1, ou re-pointez une paire vers mn9) : une erreur propre nomme le coupable.",
+        hint:
+          "Les ids sans carte (X9, mn9) passent par l'éditeur de paires sous le plateau ; tout le reste se fait en cliquant sur les cartes.",
       },
-      "empty-table-valid": {
-        title: "Une table vide est valide",
-        goal: "Retirez les deux entrées de correspondance, puis lancez : 0 correspondance, 0 désaccord, aucune erreur.",
-        hint: "Cliquez sur le × des deux lignes de la table, puis lancez la correspondance.",
-      },
-      "code-point-order": {
-        title: "Ordre des points de code",
-        goal:
-          "Il manque une paire à la table. Définissez A0 → mp1, puis lancez : les verdicts sortent dans l'ordre des points de code — A0 en premier — avec 3 correspondances et 1 désaccord.",
-        hint: "Tapez A0 et mp1 dans l'éditeur de paires, cliquez sur Définir la paire, puis lancez. L'ordre du fichier commencerait par x1.",
-      },
-      "flip-to-all-match": {
-        title: "Inverser pour tout faire correspondre",
+      "all-match": {
+        title: "Validation : tout correspond",
         goal:
           "Sur la table de quatre paires, inversez le dispositif layout X10 en nmos, puis lancez : les 4 paires correspondent, dans l'ordre des points de code.",
         hint: "Cliquez sur le badge de type de la carte X10 dans la colonne layout, puis lancez la correspondance.",
-      },
-      "dangling-layout-error": {
-        title: "Une référence layout pendante",
-        goal:
-          "Définissez la paire X9 → mp1 (aucun dispositif layout X9 n'existe), puis lancez : l'outil s'arrête avant tout verdict avec une erreur propre qui nomme X9.",
-        hint: "Tapez X9 et mp1 dans l'éditeur de paires, cliquez sur Définir la paire, puis lancez.",
-      },
-      "dangling-schematic-error": {
-        title: "Une référence schéma pendante",
-        goal:
-          "Définissez la paire X0 → mn9 (aucun dispositif schéma mn9 n'existe), puis lancez : une erreur propre nomme mn9 — le côté schéma est validé aussi.",
-        hint: "Tapez X0 et mn9 dans l'éditeur de paires, cliquez sur Définir la paire, puis lancez.",
       },
     },
     footer: { handoffLabel: "Labo suivant", scopeNote: "Périmètre : correspondance des dispositifs uniquement — liaison + accord de type." },
@@ -409,10 +401,22 @@ export const STRINGS = {
     columns: { schematic: "原理图器件", layout: "版图器件" },
     cardPins: "引脚",
     typeFlipHint: "点击类型徽章可翻转（nmos ↔ pmos）",
+    board: {
+      title: "匹配板",
+      matched: "匹配",
+      mismatches: "不匹配",
+      hint:
+        "点击类型徽章可翻转（nmos ↔ pmos）· 点击版图卡片，再点击原理图卡片，以绑定或解绑一对 · 或把版图卡片拖到原理图卡片上",
+      noticePickLayout: "请先选择一张版图卡片，再点击原理图卡片。",
+      selectedNote: "已选择版图 {id}——点击原理图卡片以绑定或解绑该对。",
+      cardAria: "器件 {id}（{column}）· 类型 {type}",
+      flipAria: "翻转 {id} 的类型",
+      verdictOk: "✓",
+      verdictBad: "✗",
+      verdictAria: "绑定对 {layout} → {schematic}：{verdict}",
+    },
     binding: {
-      title: "绑定表——接受检验的声明",
-      layoutCol: "版图",
-      schematicCol: "原理图",
+      title: "已绑定对——待验证的声明",
       empty: "（没有绑定对——空表是有效的）",
       remove: "移除",
       removeLabel: "移除绑定对 {layout} → {schematic}",
@@ -441,19 +445,33 @@ export const STRINGS = {
       sandbox: "沙盒：运行永远不会评估挑战。",
       noChallenge: "请先选择一个挑战步骤。",
     },
-    metrics: {
-      title: "最近一次运行",
-      matched: "匹配：{n}",
-      mismatches: "不匹配：{n}",
-      pairs: "绑定对：{n}",
+    verdicts: {
+      title: "判定列表——本次构建实时更新",
+      entry: "{layout} → {schematic} · 类型 {type} · {verdict}",
+      ok: "匹配 ✓",
+      bad: "不匹配 ✗",
+      typesDiffer: "{a} vs {b}",
+      empty: "此构建中没有绑定对",
       error: "清晰错误：{msg}",
-      noRun: "还没有运行",
-      entries: "{layout} → {schematic} · 类型 {type} · {verdict}",
-      verdictOk: "一致",
-      verdictBad: "不匹配",
-      matchedList: "匹配列表",
-      mismatchList: "不匹配列表",
-      none: "（无）",
+    },
+    ruleDeck: {
+      title: "规则面板——R1–R6 本次构建实时生效",
+      r1: "码点顺序",
+      r1None: "（无）",
+      r2: "类型判定",
+      r2Ok: "全部 {n} 对一致",
+      r2Bad: "{k}/{n} 对不一致",
+      r2None: "（没有绑定对）",
+      r3: "分区与计数器",
+      r3Val: "{m} 匹配 · {x} 不匹配",
+      r4: "忽略未绑定",
+      r4Val: "忽略 {l} 个版图 + {s} 个原理图器件",
+      r5: "绑定有效",
+      r5Ok: "有效",
+      r5Bad: "悬空",
+      r6: "连线格式",
+      r6Ok: "键完整",
+      r6Bad: "键缺失",
     },
     sandbox: {
       title: "沙盒",
@@ -509,66 +527,39 @@ export const STRINGS = {
         empty: "（没有绑定对）",
         error: "清晰错误：{msg}",
       },
-      rules: {
-        title: "匹配规则——在此构建上实时生效",
-        binding: "绑定",
-        bindingOk: "有效",
-        bindingBad: "悬空",
-        types: "类型",
-        typesOk: "全部 {n} 对一致",
-        typesBad: "{k}/{n} 对不一致",
-        unbound: "未绑定",
-        unboundVal: "忽略 {l} 个版图 + {s} 个原理图器件",
-        order: "处理顺序：{ids}",
-        orderNone: "处理顺序：（无）",
-      },
     },
     levels: { "Warm-up": "热身", Practice: "练习", Stretch: "进阶" },
     challenges: {
-      "run-given": {
-        title: "运行给定的匹配",
+      "warm-up": {
+        title: "热身",
         goal: "在给定的反相器上运行匹配——实验 06 的绑定表，保持原样。你应该看到 2 对匹配、0 个不匹配。",
         hint: "点击「运行匹配」。没有什么是预先算好的：这次运行属于你。",
       },
-      "flip-layout-type": {
-        title: "翻转一个版图类型",
-        goal: "把版图器件 X1 翻转为 nmos（它绑定到 mp1，后者是 pmos），然后运行：1 对匹配，1 个不匹配。",
-        hint: "点击版图列中 X1 卡片上的类型徽章，然后运行匹配。",
+      "type-flip": {
+        title: "引导式类型翻转",
+        goal:
+          "翻转一个类型徽章——版图 X1 或原理图 mp1——然后运行：1 对匹配、1 个不匹配，判定条目记录版图器件的类型。",
+        hint:
+          "点击 X1 卡片（版图列）或 mp1 卡片（原理图列）上的类型徽章，然后运行。",
       },
-      "flip-schematic-type": {
-        title: "记录的是哪一侧的类型",
-        goal: "把原理图器件 mp1 翻转为 nmos（X1 保持 pmos），然后运行：不匹配条目的类型字段显示 pmos——即版图器件的类型。",
-        hint: "点击原理图列中 mp1 卡片上的类型徽章，然后运行匹配。",
+      "edge-cases": {
+        title: "边界情况",
+        goal:
+          "移除多余的绑定对 X2 → mn2（未绑定器件会被忽略：2 对匹配、0 个不匹配）——或清空整张表（有效：0 对匹配、0 个不匹配、无错误）。",
+        hint:
+          "点击 X2 版图卡片，再点击 mn2 原理图卡片以解绑，或用每对的 × 按钮移除所有绑定对；然后运行。",
       },
-      "unbound-ignored": {
-        title: "未绑定的器件被忽略",
-        goal: "移除 X2 → mn2 这一条目，然后运行：X2 和 mn2 在结果中无处出现——2 对匹配，0 个不匹配。",
-        hint: "点击绑定表中 X2 那一行的 ×，然后运行匹配。",
+      "order-and-errors": {
+        title: "码点顺序与悬空引用",
+        goal:
+          "添加缺失的绑定对 A0 → mp1 并运行：按码点顺序 3 对匹配 / 1 个不匹配，A0 排在最前——或用悬空 id 测试验证（添加 X9 → mp1，或把某对重新指向 mn9）：清晰的错误会点名肇事者。",
+        hint:
+          "没有卡片的 id（X9、mn9）通过板下方的绑定对编辑器输入；其余都通过点击卡片完成。",
       },
-      "empty-table-valid": {
-        title: "空表是有效的",
-        goal: "移除全部两条绑定条目，然后运行：0 对匹配，0 个不匹配，没有错误。",
-        hint: "点击绑定表中两行的 ×，然后运行匹配。",
-      },
-      "code-point-order": {
-        title: "码点顺序",
-        goal: "表中缺少一对。设置 A0 → mp1，然后运行：判定按码点顺序输出——A0 排第一——共 3 对匹配、1 个不匹配。",
-        hint: "在绑定对编辑器中输入 A0 和 mp1，点击「设置绑定对」，然后运行匹配。文件顺序会以 x1 开头。",
-      },
-      "flip-to-all-match": {
-        title: "翻转使全部匹配",
+      "all-match": {
+        title: "签收：全部匹配",
         goal: "在四对绑定的表上，把版图器件 X10 翻转为 nmos，然后运行：全部 4 对都匹配，按码点顺序排列。",
         hint: "点击版图列中 X10 卡片上的类型徽章，然后运行匹配。",
-      },
-      "dangling-layout-error": {
-        title: "悬空的版图引用",
-        goal: "设置绑定对 X9 → mp1（版图中不存在 X9），然后运行：工具在产生任何判定之前停止，并给出指名 X9 的清晰错误。",
-        hint: "在绑定对编辑器中输入 X9 和 mp1，点击「设置绑定对」，然后运行匹配。",
-      },
-      "dangling-schematic-error": {
-        title: "悬空的原理图引用",
-        goal: "设置绑定对 X0 → mn9（原理图中不存在 mn9），然后运行：清晰错误指名 mn9——原理图一侧同样会被验证。",
-        hint: "在绑定对编辑器中输入 X0 和 mn9，点击「设置绑定对」，然后运行匹配。",
       },
     },
     footer: { handoffLabel: "下一实验", scopeNote: "范围：仅器件匹配——绑定 + 类型一致。" },

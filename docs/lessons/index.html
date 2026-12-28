@@ -12,6 +12,20 @@
    (<= 640px block below) + the framed height postMessage re-emits on resize / orientationchange too. */
 try { var __t = localStorage.getItem("site-theme"); if (__t === "dark" || __t === "light") document.documentElement.dataset.theme = __t; } catch (e) {}
 window.addEventListener("storage", function (e) { if (e.key === "site-theme") document.documentElement.dataset.theme = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : ""; });
+/* v5.14.0 tooling (2026-12-28, learn_lvs Lab 07 nav audit): the player top bar carries its own theme
+   toggle — standing rule: home, player and lab each expose the EN/FR/ZH + theme switchers. Writes the
+   same localStorage "site-theme" key, so the shell and the framed lesson pages hear the storage event. */
+(function () {
+  var root = document.documentElement, btn = document.getElementById("pl-theme");
+  function label() { if (btn) btn.textContent = root.dataset.theme === "dark" ? "☀" : "☾"; }
+  label();
+  if (btn) btn.addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("site-theme", next); } catch (e) {}
+    root.dataset.theme = next; label();
+  });
+  new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+})();
 </script>
 <style>
 @font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(part-1/fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(part-1/fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(part-1/fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(part-1/fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
@@ -33,6 +47,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(24px, 3.4vw
 .pl-links a, .pl-btn { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; text-decoration: none; cursor: pointer; }
 .pl-links a:hover, .pl-btn:hover { border-color: var(--ink); }
 .pl-links a[aria-current="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pl-theme { margin-left: auto; min-width: 44px; font-size: 16px; line-height: 1; }
 .pl-links .lab { font-family: var(--mono); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 6px; }
 .pl-parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
 .pl-parts button { width: 100%; height: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; cursor: pointer; display: grid; gap: 2px; }
@@ -110,7 +125,8 @@ html.pseudo-fs, html.pseudo-fs body { overflow: hidden; }
 <div class="pl-wrap">
   <div class="pl-top">
     <div><div class="pl-eyebrow">Lab 07 · animated lessons</div><h1>Lab 07 — Device match · LVS for EDA</h1></div>
-    <nav class="pl-links" aria-label="Other pages"><a href="../index.html" target="_top">← Lab 07 home</a><span class="lab">Voice</span><a aria-current="true">English</a><a data-lang="fr" data-base="../fr/lessons/index.html" href="../fr/lessons/index.html" lang="fr">Français</a><a data-lang="zh" data-base="../zh/lessons/index.html" href="../zh/lessons/index.html" lang="zh">中文</a></nav>
+    <nav class="pl-links" aria-label="Other pages"><a href="../index.html" target="_top">← Lab 07 home</a><span class="lab">Voice</span><a aria-current="true">English</a><a data-lang="fr" data-base="../fr/lessons/index.html" href="../fr/lessons/index.html" lang="fr">Français</a><a data-lang="zh" data-base="../zh/lessons/index.html" href="../zh/lessons/index.html" lang="zh">中文</a><a href="../tools/device-match/index.html" target="_top">Open the lab</a></nav>
+    <button class="pl-btn pl-theme" type="button" id="pl-theme" aria-label="Switch the light / dark theme (remembered; also applies to the site and the lab)" title="Switch the light / dark theme (remembered; also applies to the site and the lab)">☾</button>
   </div>
   <ol class="pl-parts" aria-label="Parts of the lesson"></ol>
   <div class="pl-next" role="status"><span class="grow"></span><button class="pl-btn" type="button" data-act="now"></button><button class="pl-btn" type="button" data-act="stay"></button></div>
@@ -123,7 +139,7 @@ html.pseudo-fs, html.pseudo-fs body { overflow: hidden; }
 <script>
 (function () {
   "use strict";
-  const CFG = {"parts": [{"n": 1, "src": "part-1/index.html", "title": "A binding is only a claim", "dur": 136.3}, {"n": 2, "src": "part-2/index.html", "title": "The type check, worked on the inverter", "dur": 150.9}, {"n": 3, "src": "part-3/index.html", "title": "The flipped pair", "dur": 81.7}, {"n": 4, "src": "part-4/index.html", "title": "Code-point order", "dur": 96.7}, {"n": 5, "src": "part-5/index.html", "title": "What the verdict never checks", "dur": 151.5}], "t": {"part": "Part {n}", "parts": "Parts of the lesson", "links": "Other pages", "lesson": "Animated lesson", "prev": "Previous part", "next": "Next part", "auto": "Play the next part by itself", "nextUp": "Next:", "inSec": "starts in {s} s", "playNow": "Play it now", "stay": "Stay here", "end": "You have finished every part.", "back": "Back to the lab page", "voice": "Voice"}, "key": "lab07-lessons", "nextUrl": "../tools/device-match/index.html", "nextLabel": "Open the lab", "nextDelay": 7};
+  const CFG = {"parts": [{"n": 1, "src": "part-1/index.html", "title": "A binding is only a claim", "dur": 136.3}, {"n": 2, "src": "part-2/index.html", "title": "The type check, worked on the inverter", "dur": 150.9}, {"n": 3, "src": "part-3/index.html", "title": "The flipped pair", "dur": 81.7}, {"n": 4, "src": "part-4/index.html", "title": "Code-point order", "dur": 96.7}, {"n": 5, "src": "part-5/index.html", "title": "What the verdict never checks", "dur": 151.5}], "t": {"part": "Part {n}", "parts": "Parts of the lesson", "links": "Other pages", "lesson": "Animated lesson", "prev": "Previous part", "next": "Next part", "auto": "Play the next part by itself", "nextUp": "Next:", "inSec": "starts in {s} s", "playNow": "Play it now", "stay": "Stay here", "end": "You have finished every part.", "back": "Back to the lab page", "voice": "Voice", "theme": "Switch the light / dark theme (remembered; also applies to the site and the lab)"}, "key": "lab07-lessons", "nextUrl": "../tools/device-match/index.html", "nextLabel": "Open the lab", "nextDelay": 7};
   const P = CFG.parts, T = CFG.t, KEY = CFG.key;
   const $ = (s) => document.querySelector(s);
   const frame = $(".pl-frame"), list = $(".pl-parts"), nextBox = $(".pl-next"), auto = $(".pl-auto");

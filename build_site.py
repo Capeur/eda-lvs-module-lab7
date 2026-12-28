@@ -14,6 +14,8 @@ Sources
     English: your eda-learning clone (with the Lab 07 upgrade applied)
         courses/learn_lvs/module03-01-device-match/   transcript, EXAMPLES.md, quiz.json, examples/
         platform/tools/device-match/                  interactive browser lab (tests/ is not copied)
+    Lab source of truth: lab-src/ in THIS repo when present (vendored pattern — the clone stays
+        read-only); build_site.py prefers lab-src/ over the clone's platform/tools/device-match/.
     French: this repo
         i18n/fr/module03-01-device-match/transcript.md  French narration (same sentences as the English one)
         i18n/fr/EXAMPLES.md, quiz.json                  Track A guide and quiz
@@ -58,6 +60,15 @@ MODULE_REL = Path("courses/learn_lvs/module03-01-device-match")
 TOOL_REL = Path("platform/tools/device-match")
 TOOL = "device-match"
 STRINGS_JS = "device-match-strings.js"   # every word of the lab; one trilingual module (en/fr/zh same shape)
+LAB_SRC = HERE / "lab-src"               # vendored lab source of truth (standing rule: site repo owns lab-src/)
+
+
+def tool_dir(repo: Path) -> Path:
+    """The lab source of truth: lab-src/ in this repo when present (vendored pattern — the teacher clone
+    stays read-only), else the clone's platform/tools/device-match/."""
+    if (LAB_SRC / "index.html").is_file():
+        return LAB_SRC
+    return repo / TOOL_REL
 
 # The five lessons, as (first slide, last slide) of transcript.md (slides = narration sections; no PDF in this lab).
 # Titles: i18n/strings.py (part_titles); the lessons themselves are in lessons/part-N/storyboard.json (Stage 5b).
@@ -128,7 +139,9 @@ def lessons_html(t: dict, out: Path) -> tuple[str, str]:
     height auto-sizer and the pseudo-fullscreen relay listener) — do not remove those fragments."""
     if not lessons_ready(out):
         return "", ""
-    nav = f'<a href="#lessons">{t["nav_lessons"]}</a>'
+    # Direct link to the standalone player page (bidirectional nav standing rule: home <-> player <-> lab).
+    # Relative to out/index.html the player is always at lessons/index.html (out = docs[/fr|/zh]).
+    nav = f'<a href="lessons/index.html">{t["nav_lessons"]}</a>'
     section = (
         '<section id="lessons">\n'
         '    <div class="wrap wrap-wide">\n'
@@ -160,7 +173,7 @@ def lessons_html(t: dict, out: Path) -> tuple[str, str]:
 
 def check_strings_shape(repo: Path) -> None:
     """The lab's strings module must carry en, fr and zh with identical key trees (same-shape copies)."""
-    js = repo / TOOL_REL / STRINGS_JS
+    js = tool_dir(repo) / STRINGS_JS
     if not shutil.which("node"):
         die("node is needed to check the trilingual strings module")
     check = subprocess.run(["node", str(HERE / "tools/strings_shape.mjs"), str(js)], capture_output=True, text=True)
@@ -173,7 +186,7 @@ def copy_lab(repo: Path, out: Path, docs_root: Path, lang: str, t: dict) -> None
     <html lang/data-lang> for the language, the localized <title>, the brand/home/lessons links, the
     EN | FR | 中文 pill (same lab page in the other languages) and the site-theme storage listener.
     The lab UI itself is already trilingual (device-match-strings.js); nothing else is translated here."""
-    tool = repo / TOOL_REL
+    tool = tool_dir(repo)
     dest_tool = out / "tools" / TOOL
     dest_tool.mkdir(parents=True, exist_ok=True)
     for f in tool.iterdir():  # files + instances/: tests/ (Playwright + model checks) stays in the course repo
@@ -185,6 +198,10 @@ def copy_lab(repo: Path, out: Path, docs_root: Path, lang: str, t: dict) -> None
 
     lab_dir = dest_tool
     home = os.path.relpath(out / "index.html", lab_dir)
+    # Direct link to this language's lesson player (docs/<lang>/lessons/index.html) — bidirectional nav rule.
+    lessons_url = os.path.relpath(
+        docs_root / ("" if lang == "en" else lang) / "lessons" / "index.html", lab_dir
+    )
     pill = {}
     for other in ("en", "fr", "zh"):
         other_dir = docs_root / ("" if other == "en" else other) / "tools" / TOOL / "index.html"
@@ -193,13 +210,31 @@ def copy_lab(repo: Path, out: Path, docs_root: Path, lang: str, t: dict) -> None
         '<nav class="site-chrome" aria-label="' + esc(t["langs_label"]) + '">\n'
         f'  <a class="brand" href="{home}">{esc(t["lab_brand"])}</a>\n'
         f'  <a href="{home}">{esc(t["lab_nav_home"])}</a>\n'
-        f'  <a href="{home}#lessons">{esc(t["lab_nav_lessons"])}</a>\n'
+        f'  <a href="{lessons_url}">{esc(t["lab_nav_lessons"])}</a>\n'
         '  <span class="langs" role="group" aria-label="' + esc(t["langs_label"]) + '">\n'
         + "\n".join(
             f'    <a href="{pill[other]}" data-lang="{other}"' + (' class="on"' if other == lang else "") + '>'
             + {"en": "EN", "fr": "FR", "zh": "中文"}[other] + '</a>'
             for other in ("en", "fr", "zh"))
-        + '\n  </span>\n</nav>\n'
+        + '\n  </span>\n'
+        f'  <button type="button" id="chrome-theme-btn" class="chrome-theme" data-dark="{esc(t["theme_dark"])}"'
+        f' data-light="{esc(t["theme_light"])}" aria-label="{esc(t["theme_label"])}"'
+        f' title="{esc(t["theme_toggle_title"])}">{esc(t["theme_dark"])}</button>\n'
+        '</nav>\n'
+        '<script>\n'
+        '(function () {\n'
+        '  var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("chrome-theme-btn");\n'
+        '  function label() { if (btn) btn.textContent = root.dataset.theme === "dark" ? btn.dataset.light : btn.dataset.dark; }\n'
+        '  label();\n'
+        '  if (btn) btn.addEventListener("click", function () {\n'
+        '    var next = root.dataset.theme === "dark" ? "light" : "dark";\n'
+        '    try { localStorage.setItem(KEY, next); } catch (e) {}\n'
+        '    root.dataset.theme = next; label();\n'
+        '  });\n'
+        '  // keep the chrome label in sync when ANY code flips data-theme (lab toggle, storage event)\n'
+        '  new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ["data-theme"] });\n'
+        '})();\n'
+        '</script>\n'
     )
     head_extra = (
         '<script>\n'
@@ -214,6 +249,9 @@ def copy_lab(repo: Path, out: Path, docs_root: Path, lang: str, t: dict) -> None
         '.site-chrome .langs{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-left:auto}\n'
         '.site-chrome .langs a{padding:.15rem .7rem;min-width:2.6rem;text-align:center}\n'
         '.site-chrome .langs a.on{background:var(--ink);color:var(--bg)}\n'
+        '.site-chrome .chrome-theme{font:inherit;font-size:.92rem;color:var(--muted);background:var(--surface);'
+        'border:1px solid var(--border);border-radius:999px;padding:.15rem .7rem;cursor:pointer;min-height:32px}\n'
+        '.site-chrome .chrome-theme:hover{color:var(--accent);border-color:var(--accent)}\n'
         '</style>\n'
     )
     page = (dest_tool / "index.html").read_text(encoding="utf-8")
@@ -324,8 +362,8 @@ def main() -> int:
     ap.add_argument("--out", default=HERE / "docs", type=Path, help="output folder (default: docs/)")
     args = ap.parse_args()
     repo = args.repo.expanduser().resolve()
-    if not (repo / MODULE_REL / "transcript.md").is_file() or not (repo / TOOL_REL / "index.html").is_file():
-        die(f"{repo} does not look like eda-learning with the Lab 07 upgrade applied")
+    if not (repo / MODULE_REL / "transcript.md").is_file() or not (tool_dir(repo) / "index.html").is_file():
+        die(f"{repo} does not look like eda-learning with the Lab 07 upgrade applied (and lab-src/ is missing)")
     check_sentences(repo)
     check_strings_shape(repo)
 

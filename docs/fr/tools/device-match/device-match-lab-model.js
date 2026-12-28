@@ -436,144 +436,157 @@ function bindSameExceptChanged(s, id) {
 
 const E = (layout, schematic, type, ok) => ({ layout, schematic, type, ok });
 
-// ---------------- the 9 challenges ----------------
+// ---------------- the 5 challenges (Interactive Lab UX v2: ≤ 5 progressive, lesson-aligned) ----------------
 //
-// Every check verifies WHAT THE LEARNER BUILT (the edited binding table / flipped types)
-// plus the run result computed by the pipeline on that build, against the script numbers
-// (transcript.md parts 1-5; pinned against the Stage 2 checker by
-// tests/test_model_vs_checker.py). Nothing passes on load, on a step click, on Reset, on a
-// sandbox preset or on the study reveal: all of those leave runFresh false (or revealed /
-// sandbox set), and the gate rejects the state.
+// Trimmed from the Stage-4 set of 9 to 5 progressive steps aligned to the five lesson parts
+// (lessons/part-1..5, scene "match"). Each new check is the OR of the old checks it merges, so
+// every build that passed an old check still passes and the anti-gaming gate
+// (userActed && runFresh && !revealed && !sandbox) is byte-for-byte the same. Old -> new:
+//   run-given                              -> warm-up          (parts 1-2: the given table, 2/0)
+//   flip-layout-type + flip-schematic-type -> type-flip        (parts 2-3: 1/1, layout type recorded)
+//   unbound-ignored + empty-table-valid    -> edge-cases       (part 5: ignored 2/0, empty 0/0)
+//   code-point-order + dangling-layout-error
+//     + dangling-schematic-error           -> order-and-errors (parts 4-5: 3/1 A0 first; clean X9/mn9 errors)
+//   flip-to-all-match                      -> all-match        (sign-off: 4/0)
+//
+// Instance note (documented deviation): each merged step shares ONE instance. edge-cases uses
+// unbound_device (the old unbound-ignored instance; the empty-table variant is instance-agnostic).
+// order-and-errors uses sort_order (the old code-point-order instance): the dangling-layout variant
+// (add X9 -> mp1) works verbatim there, and the dangling-schematic variant is generalized from the
+// old pinned pair X0 -> mn9 (tiny_lvs has the pair; sort_order has no X0) to "exactly one entry
+// re-pointed at mn9" — the same clean error naming mn9, same single-edit semantics.
+//
+// Every check verifies WHAT THE LEARNER BUILT (the edited binding table / flipped types) plus the
+// run result computed by the pipeline on that build. Nothing passes on load, on a step click, on
+// Reset, on a sandbox preset or on the study reveal: all of those leave runFresh false (or revealed
+// / sandbox set), and the gate rejects the state.
+
+const checkRunGiven = (s) =>
+  gate(s) && !s.edited && dataSame(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 2 && s.runResult.mismatchCount === 0 &&
+  deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true), E("X1", "mp1", "pmos", true)]) &&
+  s.runResult.mismatches.length === 0;
+
+const checkFlipLayout = (s) =>
+  gate(s) && s.edited && layoutType(s, "X1") === "nmos" && layoutTypesSameExcept(s, "X1") &&
+  schTypesSame(s) && sameBind(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 1 && s.runResult.mismatchCount === 1 &&
+  deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true)]) &&
+  deepEqual(s.runResult.mismatches, [E("X1", "mp1", "nmos", false)]);
+
+const checkFlipSchematic = (s) =>
+  gate(s) && s.edited && schType(s, "mp1") === "nmos" && schTypesSameExcept(s, "mp1") &&
+  layoutTypesSame(s) && sameBind(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 1 && s.runResult.mismatchCount === 1 &&
+  deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true)]) &&
+  deepEqual(s.runResult.mismatches, [E("X1", "mp1", "pmos", false)]);
+
+const checkUnboundIgnored = (s) =>
+  gate(s) && s.edited && bindEquals(s, { X0: "mn1", X1: "mp1" }) &&
+  layoutTypesSame(s) && schTypesSame(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 2 && s.runResult.mismatchCount === 0 &&
+  deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true), E("X1", "mp1", "pmos", true)]) &&
+  s.runResult.mismatches.length === 0;
+
+const checkEmptyTable = (s) =>
+  gate(s) && s.edited && Object.keys(bindOf(s)).length === 0 &&
+  layoutTypesSame(s) && schTypesSame(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 0 && s.runResult.mismatchCount === 0 &&
+  s.runResult.matched.length === 0 && s.runResult.mismatches.length === 0;
+
+const checkCodePointOrder = (s) =>
+  gate(s) && s.edited && bindOf(s).A0 === "mp1" && bindSameExceptAdded(s, "A0") &&
+  layoutTypesSame(s) && schTypesSame(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 3 && s.runResult.mismatchCount === 1 &&
+  deepEqual(s.runResult.matched, [
+    E("A0", "mp1", "pmos", true),
+    E("X2", "mn2", "nmos", true),
+    E("x1", "mp2", "pmos", true),
+  ]) &&
+  deepEqual(s.runResult.mismatches, [E("X10", "mn1", "pmos", false)]);
+
+const checkDanglingLayout = (s) =>
+  gate(s) && s.edited && bindOf(s).X9 === "mp1" && bindSameExceptAdded(s, "X9") &&
+  layoutTypesSame(s) && schTypesSame(s) &&
+  s.runError === "binding references unknown layout device 'X9'" && s.runResult === null;
+
+/** binding identical to the starter except exactly one entry re-pointed at `value`. */
+function oneRepointedTo(s, value) {
+  const b = bindOf(s);
+  const init = initBindOf(s);
+  if (!deepEqual(Object.keys(b).sort(), Object.keys(init).sort())) return false;
+  const changed = Object.keys(init).filter((k) => b[k] !== init[k]);
+  return changed.length === 1 && b[changed[0]] === value;
+}
+
+const checkDanglingSchematic = (s) =>
+  gate(s) && s.edited && oneRepointedTo(s, "mn9") &&
+  layoutTypesSame(s) && schTypesSame(s) &&
+  s.runError === "binding references unknown schematic device 'mn9'" && s.runResult === null;
+
+const checkAllMatch = (s) =>
+  gate(s) && s.edited && layoutType(s, "X10") === "nmos" && layoutTypesSameExcept(s, "X10") &&
+  schTypesSame(s) && sameBind(s) && !s.runError && !!s.runResult &&
+  s.runResult.count === 4 && s.runResult.mismatchCount === 0 &&
+  deepEqual(s.runResult.matched, [
+    E("A0", "mp1", "pmos", true),
+    E("X10", "mn1", "nmos", true),
+    E("X2", "mn2", "nmos", true),
+    E("x1", "mp2", "pmos", true),
+  ]) &&
+  s.runResult.mismatches.length === 0;
 
 export const CHALLENGES = [
   {
-    id: "run-given",
+    id: "warm-up",
     level: "Warm-up",
     instance: "tiny_lvs",
     starter: null,
-    // Script slides 13-15 + 31: run the match on the given inverter -> 2 matched, 0 mismatches.
-    check: (s) =>
-      gate(s) && !s.edited && dataSame(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 2 && s.runResult.mismatchCount === 0 &&
-      deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true), E("X1", "mp1", "pmos", true)]) &&
-      s.runResult.mismatches.length === 0,
+    // Lesson parts 1-2 (slides 1-16): run the match on the given inverter -> 2 matched, 0 mismatches.
+    // Behind the userActed gate: on page load (step 1 auto-loaded) this cannot pass — the learner
+    // must press Run match, a real DOM action.
+    check: checkRunGiven,
   },
   {
-    id: "flip-layout-type",
+    id: "type-flip",
     level: "Warm-up",
     instance: "tiny_lvs",
     starter: null,
-    // Script slides 16-19: flip X1 (layout) to nmos -> 1 matched, 1 mismatch; entry type = nmos.
-    check: (s) =>
-      gate(s) && s.edited && layoutType(s, "X1") === "nmos" && layoutTypesSameExcept(s, "X1") &&
-      schTypesSame(s) && sameBind(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 1 && s.runResult.mismatchCount === 1 &&
-      deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true)]) &&
-      deepEqual(s.runResult.mismatches, [E("X1", "mp1", "nmos", false)]),
+    // Lesson parts 2-3 (slides 8-20): flip one type badge (layout X1 or schematic mp1) -> 1/1,
+    // the verdict entry records the LAYOUT device's type.
+    check: (s) => checkFlipLayout(s) || checkFlipSchematic(s),
   },
   {
-    id: "flip-schematic-type",
-    level: "Practice",
-    instance: "tiny_lvs",
-    starter: null,
-    // Script slide 18 (R2): flip mp1 (schematic) to nmos, X1 stays pmos -> the entry's type
-    // field shows pmos, the LAYOUT device's type.
-    check: (s) =>
-      gate(s) && s.edited && schType(s, "mp1") === "nmos" && schTypesSameExcept(s, "mp1") &&
-      layoutTypesSame(s) && sameBind(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 1 && s.runResult.mismatchCount === 1 &&
-      deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true)]) &&
-      deepEqual(s.runResult.mismatches, [E("X1", "mp1", "pmos", false)]),
-  },
-  {
-    id: "unbound-ignored",
+    id: "edge-cases",
     level: "Practice",
     instance: "unbound_device",
-    // Starter adds the X2 -> mn2 entry; the learner removes it (R4).
+    // Starter adds the X2 -> mn2 entry; the learner removes it (R4: unbound ignored -> 2/0)
+    // or empties the whole table (R5: present-but-empty is valid -> 0/0).
     starter: (data) => {
       data.binding.devices.X2 = "mn2";
     },
-    // Script slides 25-27: unbound devices are ignored -> count stays 2, mismatch 0.
-    check: (s) =>
-      gate(s) && s.edited && bindEquals(s, { X0: "mn1", X1: "mp1" }) &&
-      layoutTypesSame(s) && schTypesSame(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 2 && s.runResult.mismatchCount === 0 &&
-      deepEqual(s.runResult.matched, [E("X0", "mn1", "nmos", true), E("X1", "mp1", "pmos", true)]) &&
-      s.runResult.mismatches.length === 0,
+    // Lesson part 5 (slides 26-33).
+    check: (s) => checkUnboundIgnored(s) || checkEmptyTable(s),
   },
   {
-    id: "empty-table-valid",
-    level: "Practice",
-    instance: "tiny_lvs",
-    starter: null,
-    // Script slide 29: a present-but-empty table is valid -> 0/0, no error.
-    check: (s) =>
-      gate(s) && s.edited && Object.keys(bindOf(s)).length === 0 &&
-      layoutTypesSame(s) && schTypesSame(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 0 && s.runResult.mismatchCount === 0 &&
-      s.runResult.matched.length === 0 && s.runResult.mismatches.length === 0,
-  },
-  {
-    id: "code-point-order",
+    id: "order-and-errors",
     level: "Practice",
     instance: "sort_order",
-    // Starter drops the A0 -> mp1 entry; the learner adds it back (R1 order demo).
+    // Starter drops the A0 -> mp1 entry; the learner adds it back (R1 order demo -> 3/1, A0 first)
+    // or probes R5 validation with a dangling reference (clean error naming X9 / mn9).
     starter: (data) => {
       delete data.binding.devices.A0;
     },
-    // Script slides 20-23: file order x1, X2, X10, A0 processes as A0, X10, X2, x1;
-    // count 3, mismatch 1 (X10 -> mn1: pmos vs nmos).
-    check: (s) =>
-      gate(s) && s.edited && bindOf(s).A0 === "mp1" && bindSameExceptAdded(s, "A0") &&
-      layoutTypesSame(s) && schTypesSame(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 3 && s.runResult.mismatchCount === 1 &&
-      deepEqual(s.runResult.matched, [
-        E("A0", "mp1", "pmos", true),
-        E("X2", "mn2", "nmos", true),
-        E("x1", "mp2", "pmos", true),
-      ]) &&
-      deepEqual(s.runResult.mismatches, [E("X10", "mn1", "pmos", false)]),
+    // Lesson parts 4-5 (slides 21-33).
+    check: (s) => checkCodePointOrder(s) || checkDanglingLayout(s) || checkDanglingSchematic(s),
   },
   {
-    id: "flip-to-all-match",
+    id: "all-match",
     level: "Stretch",
     instance: "sort_order",
     starter: null,
-    // Script slides 22-23: X10 -> mn1 is the one mismatch (pmos vs nmos); flip layout X10
-    // to nmos and all four pairs agree, in code-point order A0, X10, X2, x1.
-    check: (s) =>
-      gate(s) && s.edited && layoutType(s, "X10") === "nmos" && layoutTypesSameExcept(s, "X10") &&
-      schTypesSame(s) && sameBind(s) && !s.runError && !!s.runResult &&
-      s.runResult.count === 4 && s.runResult.mismatchCount === 0 &&
-      deepEqual(s.runResult.matched, [
-        E("A0", "mp1", "pmos", true),
-        E("X10", "mn1", "nmos", true),
-        E("X2", "mn2", "nmos", true),
-        E("x1", "mp2", "pmos", true),
-      ]) &&
-      s.runResult.mismatches.length === 0,
-  },
-  {
-    id: "dangling-layout-error",
-    level: "Stretch",
-    instance: "tiny_lvs",
-    starter: null,
-    // Script slide 28 (R5): set X9 -> mp1 (no layout X9) -> clean error naming X9, no verdicts.
-    check: (s) =>
-      gate(s) && s.edited && bindOf(s).X9 === "mp1" && bindSameExceptAdded(s, "X9") &&
-      layoutTypesSame(s) && schTypesSame(s) &&
-      s.runError === "binding references unknown layout device 'X9'" && s.runResult === null,
-  },
-  {
-    id: "dangling-schematic-error",
-    level: "Stretch",
-    instance: "tiny_lvs",
-    starter: null,
-    // Script slide 28 (R5): set X0 -> mn9 (no schematic mn9) -> clean error naming mn9.
-    check: (s) =>
-      gate(s) && s.edited && bindOf(s).X0 === "mn9" && bindSameExceptChanged(s, "X0") &&
-      layoutTypesSame(s) && schTypesSame(s) &&
-      s.runError === "binding references unknown schematic device 'mn9'" && s.runResult === null,
+    // Sign-off on the four-pair table: flip layout X10 to nmos -> all 4 pairs match, code-point order.
+    check: checkAllMatch,
   },
 ];
 

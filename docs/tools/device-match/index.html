@@ -18,6 +18,8 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
 .site-chrome .langs{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-left:auto}
 .site-chrome .langs a{padding:.15rem .7rem;min-width:2.6rem;text-align:center}
 .site-chrome .langs a.on{background:var(--ink);color:var(--bg)}
+.site-chrome .chrome-theme{font:inherit;font-size:.92rem;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:.15rem .7rem;cursor:pointer;min-height:32px}
+.site-chrome .chrome-theme:hover{color:var(--accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -26,13 +28,28 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
   <nav class="site-chrome" aria-label="Language">
   <a class="brand" href="../../index.html">LVS for EDA · Lab 07</a>
   <a href="../../index.html">Lab 07 home</a>
-  <a href="../../index.html#lessons">Animated lessons</a>
+  <a href="../../lessons/index.html">Animated lessons</a>
   <span class="langs" role="group" aria-label="Language">
     <a href="index.html" data-lang="en" class="on">EN</a>
     <a href="../../fr/tools/device-match/index.html" data-lang="fr">FR</a>
     <a href="../../zh/tools/device-match/index.html" data-lang="zh">中文</a>
   </span>
+  <button type="button" id="chrome-theme-btn" class="chrome-theme" data-dark="Dark" data-light="Light" aria-label="Switch the light / dark theme" title="Light / dark theme (remembered; also applies to the lessons and the lab)">Dark</button>
 </nav>
+<script>
+(function () {
+  var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("chrome-theme-btn");
+  function label() { if (btn) btn.textContent = root.dataset.theme === "dark" ? btn.dataset.light : btn.dataset.dark; }
+  label();
+  if (btn) btn.addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+    root.dataset.theme = next; label();
+  });
+  // keep the chrome label in sync when ANY code flips data-theme (lab toggle, storage event)
+  new MutationObserver(label).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
 <div id="lab-root"></div>
   <script type="module" src="device-match.js"></script>
 <footer class="site-footer" style="padding:1rem;border-top:1px solid var(--border);color:var(--muted);font-size:.85rem">Lab 07 · Device match — part of the <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> LVS course (CC BY 4.0).</footer>
