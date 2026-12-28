@@ -121,6 +121,19 @@ def watch(pg, problems: list[str]) -> None:
     pg.on("request", lambda r: not r.url.startswith((BASE, "data:", "blob:")) and problems.append(f"external: {r.url}"))
 
 
+# Lab UX v2 spotlight tour (auto-lab SKILL.md Stage 4 items 9-10) auto-opens on a first visit;
+# its backdrop would intercept this suite's clicks on the lab chrome (language pill, brand link).
+# The tour's own behavior is verified separately by check_spotlight_tutorial.py (hard check (d)
+# below) — so preset the audit kill-switch on every page here (init scripts reach child frames too).
+TOUR_KILL = "try { localStorage.setItem('spotlight-tour-disabled','1'); } catch (e) {}"
+
+
+def new_page(b, **kw):
+    pg = b.new_page(**kw)
+    pg.add_init_script(TOUR_KILL)
+    return pg
+
+
 def built_parts(docs_lang: Path) -> list[int]:
     return sorted(k for k in range(1, N_PARTS + 1) if (docs_lang / f"lessons/part-{k}/index.html").is_file())
 
@@ -156,7 +169,7 @@ def check_lessons(b, lang: str, t: dict, docs_lang: Path) -> None:
     pre = t["prefix"]
     player_there = (docs_lang / "lessons/index.html").is_file()
     parts = built_parts(docs_lang)
-    page = b.new_page(viewport={"width": 1280, "height": 2000})
+    page = new_page(b, viewport={"width": 1280, "height": 2000})
     problems: list[str] = []
     watch(page, problems)
     page.goto(f"{BASE}/{pre}index.html", wait_until="networkidle")
@@ -187,7 +200,7 @@ def check_lessons(b, lang: str, t: dict, docs_lang: Path) -> None:
     page.close()
 
     # ---- the player itself
-    pg = b.new_page(viewport={"width": 1280, "height": 1800})
+    pg = new_page(b, viewport={"width": 1280, "height": 1800})
     problems = []
     watch(pg, problems)
     pg.goto(f"{BASE}/{pre}lessons/index.html", wait_until="networkidle")
@@ -261,7 +274,7 @@ def check_lessons(b, lang: str, t: dict, docs_lang: Path) -> None:
 
     # ---- every built part page, alone
     for k in parts:
-        lp = b.new_page(viewport={"width": 1280, "height": 1600})
+        lp = new_page(b, viewport={"width": 1280, "height": 1600})
         probs: list[str] = []
         watch(lp, probs)
         lp.goto(f"{BASE}/{pre}lessons/part-{k}/index.html", wait_until="networkidle")
@@ -323,7 +336,7 @@ def theme_gate(b, lang: str, t: dict, page) -> None:
 
 def lang_pill_gate(b, lang: str, t: dict, url: str) -> None:
     """The EN | FR | 中文 pill rewrites the URL language segment, keeps #hash and preserves the theme."""
-    pg = b.new_page(viewport={"width": 1280, "height": 1200})
+    pg = new_page(b, viewport={"width": 1280, "height": 1200})
     problems: list[str] = []
     watch(pg, problems)
     pg.goto(url, wait_until="networkidle")
@@ -353,7 +366,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for lang, t in TXT.items():
         docs_lang = DOCS / t["prefix"]
-        pg = b.new_page(viewport={"width": 1280, "height": 2000})
+        pg = new_page(b, viewport={"width": 1280, "height": 2000})
         problems: list[str] = []
         watch(pg, problems)
         url = f"{BASE}/{t['prefix']}index.html"
@@ -448,8 +461,8 @@ docs = DOCS
 for lang, prefix in (("en", ""), ("fr", "fr/"), ("zh", "zh/")):
     d = docs / f"{prefix}tools/{TOOL}"
     check("static", f"{prefix}tools/{TOOL} has no tests/ folder", d.is_dir() and not (d / "tests").exists() and not list(d.glob("test_*")))
-    check("static", f"{prefix}tools/{TOOL} has the model, UI, styles and strings files",
-          all((d / f).is_file() for f in ("device-match-lab-model.js", "device-match.js", "device-match.css", STRINGS_JS, "index.html"))
+    check("static", f"{prefix}tools/{TOOL} has the model, UI, styles, strings and tour files",
+          all((d / f).is_file() for f in ("device-match-lab-model.js", "device-match.js", "device-match.css", STRINGS_JS, "spotlight-tour.js", "index.html"))
           and (d / "instances").is_dir() and len(list((d / "instances").glob("*.json"))) == 7)
     check("static", f"{prefix}tools/{TOOL}/index.html carries data-lang={lang!r}",
           f'data-lang="{lang}"' in (d / "index.html").read_text(encoding="utf-8"))
@@ -529,6 +542,21 @@ if parity_script.is_file():
           "(check_theme_parity.py)", par2.returncode == 0, (par2.stdout + par2.stderr)[-400:])
 else:
     check("static", "check_theme_parity.py found", False, str(parity_script))
+
+# auto-lab Stage 5/6 hard check (d): spotlight tutorial + contextual hints — first-visit auto-open,
+# numbered 1/N..N/N walk with the focus ring on each target, Skip/Done/Esc dismissal + localStorage
+# persistence, redo button at step 1, mobile 390x844 geometry, hint on a failed Run and silence on
+# trivial actions (Playwright, against the live server; fresh contexts, no kill-switch).
+tour_script = Path.home() / ".vibe/skills/auto-lab/scripts/check_spotlight_tutorial.py"
+if tour_script.is_file():
+    tour = subprocess.run([sys.executable, str(tour_script), "--base", args.base, "--tool", TOOL,
+                           "--storage-key", "lab07-tour-done", "--steps", "6",
+                           "--fail-step", "type-flip"], capture_output=True, text=True)
+    check("static", "spotlight tutorial + contextual hints: auto-open, 1/6..6/6 ring walk, "
+          "skip/done/esc persistence, redo at step 1, mobile geometry, hint on failed run "
+          "(check_spotlight_tutorial.py)", tour.returncode == 0, (tour.stdout + tour.stderr)[-400:])
+else:
+    check("static", "check_spotlight_tutorial.py found", False, str(tour_script))
 
 ext = []
 for f in list(docs.rglob("*.css")) + list(docs.rglob("*.js")) + list(docs.rglob("*.html")):

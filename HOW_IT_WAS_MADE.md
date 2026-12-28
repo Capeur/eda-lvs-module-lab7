@@ -118,3 +118,36 @@ Two skills commits bracket this build:
    - `lesson-animator/CHANGELOG.md`: v5.14.0 known limitations recorded (§7 chip-center gate
      skips match-scene pages; `lmBound`/`lmNoBinding` defined-but-unused; `pair:` cameras
      ≈ `full` on 2-device instances).
+
+### Post-publish addendum (three ZERO-TTS UX rounds after the initial publish)
+
+3. **Nav / empty-load / UX-v2 parity round (site commit `cb32ab1`): skills commit
+   `fc1fae82da1b8408a00109036d13c83aa0f9d0cf`** — `auto-lab/scripts/check_bidirectional_nav.py`
+   + `check_lab_initial_state.py` (Stage 5/6 hard checks (a)+(b)): every surface must link to
+   the other two and expose the EN/FR/ZH + theme switchers; the lab must load with Step 1
+   active, a populated board and 0/N cleared. Both gate-validated FAIL on the pre-fix build.
+4. **Shell theme unification round (site commit `1fd724c`): skills commit
+   `f154f8e146abc4b14a3021c4291bc70eae429aa7`** — one canonical Dark Silicon shell palette
+   (`lesson-animator/reference/shell-tokens.css`) verbatim on Home / player / lesson chrome /
+   lab, plus `auto-lab/scripts/check_theme_parity.py` (hard check (c): computed bg / card /
+   text RGB delta <= 4 across the three surfaces, WCAG >= 4.5:1, both themes; gate-validated
+   FAIL on the pre-fix build: light bg delta 9, dark card delta 20).
+5. **Spotlight tutorial + contextual hints round (this commit): skills commit
+   `fdff15ec4be0529e4769061971b4978f6e052c93`** — Lab UX v2 standing items 9-10
+   (`auto-lab/SKILL.md`): every lab ships a numbered spotlight tour (reusable zero-dependency
+   `auto-lab/reference/spotlight-tour.js`, vendored into `lab-src/spotlight-tour.js`; auto-launch
+   once per lab via `localStorage["lab07-tour-done"]`, Skip/Esc/Back/Next/Done, persistent
+   "? Tour" redo button, dimmed backdrop + accent focus ring + anchored popover, 390x844-
+   responsive, pure UI that never touches the model or `userActed`) and smart contextual hints
+   (`#context-hint`: failed run / blocked action / meaningful edit / step clear only — never on
+   trivial actions). New Stage 5/6 hard check (d) `auto-lab/scripts/check_spotlight_tutorial.py`
+   (gate-validated FAIL on the pre-tour build: 17 fails exit 1; 93/0 after, all languages), wired
+   into `tools/test_site.py` alongside (a)-(c). Audit kill-switch
+   `localStorage["spotlight-tour-disabled"]="1"` preset by `viewport_audit.py`,
+   `check_lab_initial_state.py`, `check_theme_parity.py` and the site suites so the auto-opening
+   backdrop never intercepts audit clicks. FR/ZH tour+hint strings translated by the
+   lab-localizer subagent (54 strings, placeholder parity {i}{n}{m}{x}{msg}{run}{total} exact).
+   Verification this round: test_site.py 294/0 (incl. hard checks a-d), test_lab_site.py 633/0,
+   check_spotlight_tutorial.py 93/0, nav 87/0, initial-state 24/0, theme-parity 90/0,
+   viewport_audit 189/0; sha256 proof: only the 12 `docs/*/tools/device-match/*` lab files
+   changed (+3 new `spotlight-tour.js`), 0 lesson part HTML / .m4a / timing / player files touched.

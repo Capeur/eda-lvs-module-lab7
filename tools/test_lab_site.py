@@ -30,6 +30,15 @@ Lab-src direct mode (pre-build smoke, no site chrome): serve lab-src/ statically
 (the node meta import then reads lab-src/device-match-lab-model.js + device-match-strings.js; the build-time
 chrome/data-lang assertions are skipped because build_site.py injects those).
 
+Lab UX v2 (spotlight tour + contextual hints, lab-src/spotlight-tour.js): every PRE-EXISTING
+test context presets localStorage["lab07-tour-done"]="done" via new_lab_context() (add_init_script)
+so the auto-opening tour backdrop never intercepts its clicks; run_spotlight_tests() then verifies
+the tour and the hints in FRESH contexts (no preset): first-visit auto-open, the 1/6..6/6 counter
+walk, ring + popover-inside-viewport + zero h-overflow on every step at 1280x900 and 390x844
+hasTouch, Skip/Done/Esc persistence, #tour-redo, the failed-run hint acceptance flow
+(type-flip + Run with no edit), no hint on trivial actions, WCAG contrast of the new surfaces in
+both themes, and the tour's purity (0/N progress + Step 1 active + untouched state underneath).
+
 Needs: pip install playwright && python3 -m playwright install chromium, and node (to read the model + strings).
 """
 from __future__ import annotations
@@ -67,6 +76,22 @@ BANNED_TERMS = [
     "matchedNetCount", "matched_net_count", "lvsCompare", "lvsEngine", "lvs_compare", "lvs_engine",
     "pinBinding", "pin_binding",
 ]
+
+# Lab UX v2 spotlight tour (lab-src/spotlight-tour.js): storage key + step count, shared by
+# the context helper below and the new spotlight tests (run_spotlight_tests).
+TOUR_STORAGE_KEY = "lab07-tour-done"
+TOUR_STEPS = 6
+
+
+def new_lab_context(b, **kwargs):
+    """Context for every PRE-EXISTING test: preset localStorage["lab07-tour-done"]="done"
+    via add_init_script so the first-visit auto-opening tour backdrop never intercepts
+    the test's clicks (the init script re-runs on every reload inside the context).
+    The new spotlight tests create fresh contexts WITHOUT this preset on purpose."""
+    ctx = b.new_context(**kwargs)
+    ctx.add_init_script(f"try {{ localStorage.setItem('{TOUR_STORAGE_KEY}', 'done'); }} catch (e) {{}}")
+    return ctx
+
 
 results: list[tuple[str, bool, str]] = []
 
@@ -126,13 +151,23 @@ CONTRAST_JS = """
 """
 
 
+def make_probe(pg, tag: str):
+    """WCAG >= 4.5:1 contrast probe (fg vs effective bg) on one selector; records the result."""
+    def probe(sel: str, name: str):
+        r = pg.evaluate(CONTRAST_JS, [sel])
+        ok = r is not None and r["ratio"] >= 4.5
+        record(f"{tag} contrast>=4.5 {name} ({sel})", ok,
+               "" if not r else f'{r["ratio"]:.2f}:1 fg={r["fg"]} bg={r["bg"]}')
+    return probe
+
+
 def run_lang(b, lang: str, prefix: str, meta: dict) -> None:
     IDS = meta["ids"]
     TOTAL = len(IDS)
     ST = meta["strings"][lang]
     url = f"{BASE}/{LAB_URL.format(prefix=prefix, lang=lang)}"
     tag = f"[{lang}]"
-    ctx = b.new_context(viewport={"width": 1400, "height": 3000})
+    ctx = new_lab_context(b, viewport={"width": 1400, "height": 3000})
     pg = ctx.new_page()
     errors: list[str] = []
     pg.on("console", lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None)
@@ -199,11 +234,7 @@ def run_lang(b, lang: str, prefix: str, meta: dict) -> None:
     def is_pass() -> bool:
         return status_text() == ST["status"]["pass"]
 
-    def probe(sel: str, name: str):
-        r = pg.evaluate(CONTRAST_JS, [sel])
-        ok = r is not None and r["ratio"] >= 4.5
-        record(f"{tag} contrast>=4.5 {name} ({sel})", ok,
-               "" if not r else f'{r["ratio"]:.2f}:1 fg={r["fg"]} bg={r["bg"]}')
+    probe = make_probe(pg, tag)
 
     # ---------- 0. page structure + INITIAL LOAD (UX v2: step 1 auto-loads, board populated, 0/N) ----------
     steps = pg.eval_on_selector_all("#step-bar [data-step]", "els => els.map(e => e.dataset.step)")
@@ -676,6 +707,242 @@ def run_lang(b, lang: str, prefix: str, meta: dict) -> None:
     ctx.close()
 
 
+def run_spotlight_tests(b, lang: str, prefix: str, meta: dict) -> None:
+    """Lab UX v2 spotlight tour + smart contextual hints (Tasks 1-3 acceptance).
+
+    Every context here is FRESH (no lab07-tour-done preset) so the real first-visit
+    behavior is exercised; the pre-existing suite above presets the flag via
+    new_lab_context() so its clicks are never intercepted by the tour backdrop.
+    DOM contract (check_spotlight_tutorial.py CLI defaults): #spotlight-tour,
+    #tour-popover, .tour-counter, #tour-ring, [data-tour-act=skip|next|back], #tour-redo,
+    #context-hint, #btn-run, [data-step=...], storage key lab07-tour-done, 6 steps,
+    fail-step type-flip.
+    """
+    IDS = meta["ids"]
+    TOTAL = len(IDS)
+    ST = meta["strings"][lang]
+    TR = ST["tour"]
+    url = f"{BASE}/{LAB_URL.format(prefix=prefix, lang=lang)}"
+    tag = f"[{lang}/tour]"
+    N = TOUR_STEPS
+
+    def boot(pg) -> None:
+        pg.goto(url, wait_until="load")
+        pg.wait_for_function("() => window.__labReady === true", timeout=15000)
+        pg.wait_for_timeout(400)  # let the tour render and place its ring
+
+    def tour_open(pg) -> bool:
+        el = pg.query_selector("#spotlight-tour")
+        return bool(el and el.is_visible())
+
+    def counter_text(pg) -> str:
+        el = pg.query_selector(".tour-counter")
+        return (el.inner_text() or "").strip() if el else ""
+
+    def step_ui(pg, vw: int, vh: int):
+        """(ring visible, popover fully inside the viewport, zero horizontal overflow)."""
+        rb = pg.query_selector("#tour-ring")
+        rbox = rb.bounding_box() if rb else None
+        ring = bool(rbox and rbox["width"] > 10 and rbox["height"] > 10)
+        pb = pg.query_selector("#tour-popover")
+        pbox = pb.bounding_box() if pb else None
+        inside = bool(pbox and pbox["x"] >= -1 and pbox["y"] >= -1
+                      and pbox["x"] + pbox["width"] <= vw + 1 and pbox["y"] + pbox["height"] <= vh + 1)
+        overflow = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        return ring, inside, overflow <= 1
+
+    def hint_state(pg):
+        el = pg.query_selector("#context-hint")
+        if not el:
+            return None, ""
+        return el.is_visible(), (el.inner_text() or "").strip()
+
+    # ---- A. first-visit auto-open + numbered walk + ring/popover on every step (desktop) ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    pg = ctx.new_page()
+    errs: list[str] = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    boot(pg)
+    record(f"{tag} first visit: tour auto-opens on top of the loaded lab", tour_open(pg))
+    record(f"{tag} counter starts at 1/{N}", counter_text(pg).replace(" ", "") == f"1/{N}", repr(counter_text(pg)))
+    record(f"{tag} Back is hidden on step 1", pg.locator('[data-tour-act="back"]').is_hidden())
+    probe = make_probe(pg, tag)
+    for sel, name in [
+        ("#tour-popover .tour-title", "tour title"), ("#tour-popover .tour-body", "tour body"),
+        (".tour-counter", "tour counter"), ('[data-tour-act="next"]', "tour next button"),
+        ('[data-tour-act="skip"]', "tour skip button"), ("#tour-redo", "tour redo button"),
+    ]:
+        probe(sel, f"light {name}")
+    seen = []
+    rings_ok = pops_ok = overflow_ok = True
+    for i in range(1, N + 1):
+        seen.append(counter_text(pg))
+        ring, inside, no_overflow = step_ui(pg, 1280, 900)
+        rings_ok = rings_ok and ring
+        pops_ok = pops_ok and inside
+        overflow_ok = overflow_ok and no_overflow
+        if i == 1:
+            pg.click('[data-tour-act="next"]')
+            pg.wait_for_timeout(300)
+            record(f"{tag} Back appears from step 2 on", pg.locator('[data-tour-act="back"]').is_visible())
+            continue
+        if i < N:
+            pg.click('[data-tour-act="next"]')
+            pg.wait_for_timeout(300)
+    record(f"{tag} focus ring visible on every step (desktop 1280x900)", rings_ok)
+    record(f"{tag} popover fully inside the viewport on every step (desktop)", pops_ok)
+    record(f"{tag} zero horizontal overflow on every step (desktop)", overflow_ok)
+    record(f"{tag} counter walks 1/{N}..{N}/{N}",
+           [s.replace(" ", "") for s in seen] == [f"{i}/{N}" for i in range(1, N + 1)], str(seen))
+    next_label = (pg.query_selector('[data-tour-act="next"]').inner_text() or "").strip()
+    record(f"{tag} last step shows the Done label", next_label == TR["done"], repr(next_label))
+    pg.click('[data-tour-act="next"]')  # Done
+    pg.wait_for_timeout(250)
+    record(f"{tag} Done closes the tour", not tour_open(pg))
+    record(f"{tag} Done persists localStorage[{TOUR_STORAGE_KEY}]=done",
+           pg.evaluate(f"localStorage.getItem('{TOUR_STORAGE_KEY}')") == "done")
+    record(f"{tag} zero page errors during the tour walk", not errs, "; ".join(errs[:2]))
+    ctx.close()
+
+    # ---- A2. the same tour in the dark theme (WCAG contrast pairs) ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    ctx.add_init_script("try { localStorage.setItem('site-theme', 'dark'); } catch (e) {}")
+    pg = ctx.new_page()
+    boot(pg)
+    record(f"{tag} tour auto-opens in the dark theme",
+           tour_open(pg) and pg.evaluate("() => document.documentElement.dataset.theme") == "dark")
+    probe = make_probe(pg, tag)
+    for sel, name in [
+        ("#tour-popover .tour-title", "tour title"), ("#tour-popover .tour-body", "tour body"),
+        (".tour-counter", "tour counter"), ('[data-tour-act="next"]', "tour next button"),
+    ]:
+        probe(sel, f"dark {name}")
+    ctx.close()
+
+    # ---- B. mobile 390x844 hasTouch: auto-open, ring + popover + zero overflow per step ----
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    pg = ctx.new_page()
+    boot(pg)
+    record(f"{tag}/mobile: tour auto-opens", tour_open(pg))
+    counters = []
+    rings_ok = pops_ok = overflow_ok = True
+    for i in range(1, N + 1):
+        counters.append(counter_text(pg))
+        ring, inside, no_overflow = step_ui(pg, 390, 844)
+        rings_ok = rings_ok and ring
+        pops_ok = pops_ok and inside
+        overflow_ok = overflow_ok and no_overflow
+        if i < N:
+            pg.tap('[data-tour-act="next"]')
+            pg.wait_for_timeout(300)
+    record(f"{tag}/mobile: counter walks 1/{N}..{N}/{N} by tap",
+           [s.replace(" ", "") for s in counters] == [f"{i}/{N}" for i in range(1, N + 1)], str(counters))
+    record(f"{tag}/mobile: focus ring visible on every step (390x844 hasTouch)", rings_ok)
+    record(f"{tag}/mobile: popover fully inside 390x844 on every step", pops_ok)
+    record(f"{tag}/mobile: zero horizontal overflow on every step", overflow_ok)
+    pg.tap('[data-tour-act="next"]')  # Done
+    pg.wait_for_timeout(250)
+    record(f"{tag}/mobile: Done closes the tour", not tour_open(pg))
+    ctx.close()
+
+    # ---- C/D. Skip persists + reload does not re-open; #tour-redo re-opens at step 1; Esc ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    pg = ctx.new_page()
+    boot(pg)
+    record(f"{tag} tour open before Skip", tour_open(pg))
+    pg.click('[data-tour-act="skip"]')
+    pg.wait_for_timeout(250)
+    record(f"{tag} Skip dismisses the tour", not tour_open(pg))
+    record(f"{tag} Skip persists localStorage[{TOUR_STORAGE_KEY}]=done",
+           pg.evaluate(f"localStorage.getItem('{TOUR_STORAGE_KEY}')") == "done")
+    pg.reload(wait_until="load")
+    pg.wait_for_function("() => window.__labReady === true", timeout=15000)
+    pg.wait_for_timeout(400)
+    record(f"{tag} reload after Skip does not re-open the tour", not tour_open(pg))
+    pg.click("#tour-redo")
+    pg.wait_for_timeout(300)
+    record(f"{tag} #tour-redo re-opens the tour", tour_open(pg))
+    record(f"{tag} #tour-redo re-opens at step 1",
+           counter_text(pg).replace(" ", "") == f"1/{N}", repr(counter_text(pg)))
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(250)
+    record(f"{tag} Esc dismisses the tour", not tour_open(pg))
+    ctx.close()
+
+    # ---- E. smart contextual hints: hidden on load, none on trivial actions, diagnostic on a failed run ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    pg = ctx.new_page()
+    boot(pg)
+    vis, _ = hint_state(pg)
+    record(f"{tag} hint region hidden on load (tour open on top)", vis is False)
+    pg.click('[data-tour-act="skip"]')  # fresh page -> tour dismissed
+    pg.wait_for_timeout(250)
+    vis, _ = hint_state(pg)
+    record(f"{tag} hint still hidden after dismissing the tour", vis is False)
+    pg.click("#theme-toggle")  # trivial action #1
+    pg.wait_for_timeout(250)
+    vis, _ = hint_state(pg)
+    record(f"{tag} no hint on a trivial action (theme toggle)", vis is False)
+    pg.click("#theme-toggle")  # back to light for the probes below
+    pg.wait_for_timeout(250)
+    pg.click('[data-step="type-flip"]')
+    pg.wait_for_timeout(250)
+    pg.click("#btn-run")  # Run with zero edits on a step that requires an edit
+    pg.wait_for_timeout(400)
+    st = pg.evaluate("() => window.__lab.state()")
+    record(f"{tag} acceptance flow: the no-edit type-flip run still FAILS", st["status"] == "fail", st["status"])
+    vis, txt = hint_state(pg)
+    record(f"{tag} acceptance flow: #context-hint visible with >= 10 chars of diagnostic text",
+           bool(vis and len(txt) >= 10), repr(txt[:80]))
+    record(f"{tag} failed-run hint kind is warn",
+           pg.get_attribute("#context-hint", "data-kind") == "warn",
+           str(pg.get_attribute("#context-hint", "data-kind")))
+    probe = make_probe(pg, tag)
+    probe("#context-hint", "light context hint")
+    pg.click("#theme-toggle")  # dark theme; a trivial action must not clear the hint either
+    pg.wait_for_timeout(250)
+    vis, _ = hint_state(pg)
+    record(f"{tag} theme toggle leaves a shown hint untouched", vis is True)
+    probe("#context-hint", "dark context hint")
+    pg.click('[data-flip="layout:X1"]')  # meaningful board edit
+    pg.wait_for_timeout(250)
+    vis, txt = hint_state(pg)
+    record(f"{tag} meaningful edit (type flip) shows the run nudge (kind info)",
+           bool(vis and pg.get_attribute("#context-hint", "data-kind") == "info"), repr(txt[:80]))
+    pg.click("#btn-run")
+    pg.wait_for_timeout(400)
+    st = pg.evaluate("() => window.__lab.state()")
+    record(f"{tag} edited run still passes (hints never changed check semantics)", st["status"] == "pass", st["status"])
+    record(f"{tag} step clear shows the advance prompt (kind ok)",
+           pg.get_attribute("#context-hint", "data-kind") == "ok",
+           str(pg.get_attribute("#context-hint", "data-kind")))
+    ctx.close()
+
+    # ---- F. the tour is pure UI: 0/N progress and Step 1 stay active underneath ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    pg = ctx.new_page()
+    boot(pg)
+    record(f"{tag} tour open: progress still 0/{TOTAL} cleared",
+           pg.inner_text("#chal-progress") == ST["steps"]["progress"].format(n=0, total=TOTAL),
+           pg.inner_text("#chal-progress"))
+    active = pg.eval_on_selector_all(".step-btn[aria-current='true']", "els => els.map(e => e.dataset.step)")
+    record(f"{tag} tour open: Step 1 stays the only active step underneath", active == [IDS[0]], str(active))
+    st = pg.evaluate("() => window.__lab.state()")
+    record(f"{tag} tour open: state untouched (no userActed / runFresh / cleared)",
+           st["userActed"] is False and st["runFresh"] is False and st["cleared"] == {}
+           and st["challengeId"] == IDS[0] and st["status"] == "idle",
+           json.dumps({k: st[k] for k in ("userActed", "runFresh", "cleared", "status")}))
+    n_cards = pg.locator("#match-board [data-dev]").count()
+    record(f"{tag} tour open: the board underneath stays populated", n_cards > 0, f"cards={n_cards}")
+    pg.click('[data-tour-act="next"]')
+    pg.wait_for_timeout(300)
+    pg.click('[data-tour-act="next"]')
+    pg.wait_for_timeout(300)
+    st2 = pg.evaluate("() => window.__lab.state()")
+    record(f"{tag} walking the tour never touches the challenge state", st2 == st)
+    ctx.close()
+
+
 def main() -> int:
     meta = lab_meta()
     langs = {"en": "", "fr": "fr/", "zh": "zh/"}
@@ -684,6 +951,7 @@ def main() -> int:
         b = p.chromium.launch(headless=not args.headed)
         for lang, prefix in todo:
             run_lang(b, lang, prefix, meta)
+            run_spotlight_tests(b, lang, prefix, meta)
         b.close()
     npass = sum(1 for _, ok, _ in results if ok)
     nfail = sum(1 for _, ok, _ in results if not ok)

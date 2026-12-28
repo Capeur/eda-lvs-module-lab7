@@ -25,10 +25,21 @@
  *
  * Language: ?lang=fr / ?lang=zh query param or <html data-lang>; default en.
  * Theme: #theme-toggle writes localStorage["site-theme"] and flips <html data-theme>.
+ *
+ * Lab UX v2 (this file wires it, spotlight-tour.js hosts it): a 6-step numbered spotlight
+ * tour (#spotlight-tour) auto-launches on the first visit ON TOP of the auto-loaded step-1
+ * board (localStorage["lab07-tour-done"]="done" persists Skip/Done/Esc; #tour-redo in the
+ * header re-opens at step 1; localStorage["spotlight-tour-disabled"]="1" is the audit
+ * kill-switch), and smart contextual action hints (#context-hint, data-kind info|warn|ok)
+ * appear ONLY on failed/blocked/meaningful actions — never on trivial ones (hover, theme
+ * toggle, language switch, tour interactions). Both are pure UI: they never call a model
+ * mutation and never set the anti-gaming userActed flag. All tour/hint copy lives in
+ * device-match-strings.js under the "tour" and "hint" namespaces.
  */
 
 import * as M from "./device-match-lab-model.js";
 import { STRINGS, DEFAULT_LANG } from "./device-match-strings.js";
+import { createSpotlightTour, createContextHint } from "./spotlight-tour.js";
 
 const params = new URLSearchParams(location.search);
 const lang = params.get("lang") || document.documentElement.dataset.lang || DEFAULT_LANG;
@@ -65,6 +76,8 @@ let selectedLayout = null; // layout device id selected for binding (UI only)
 let notice = null; // transient board hint text (UI only)
 let suppressClick = false; // drag-end guard: swallow exactly the one click that follows a drag
 let drag = null; // { id, pointerId, x0, y0, moved, lineEl }
+let tour = null; // spotlight tour (Lab UX v2) — pure UI, never touches the model
+let hint = null; // contextual action-hint host (#context-hint) — pure UI
 
 // ---------------- theme ----------------
 
@@ -100,7 +113,10 @@ function buildSkeleton() {
       <p class="lead">${escHtml(S.lead)}</p>
       <p class="bridge">${escHtml(S.bridge)}</p>
     </div>
-    <button type="button" class="btn" id="theme-toggle" data-action="theme" aria-label="${escHtml(S.actions.theme)}">☾</button>
+    <div class="head-actions">
+      <button type="button" class="btn" id="tour-redo" aria-label="${escHtml(S.tour.label)}">${escHtml(S.tour.redo)}</button>
+      <button type="button" class="btn" id="theme-toggle" data-action="theme" aria-label="${escHtml(S.actions.theme)}">☾</button>
+    </div>
   </header>
   <main class="lab-main">
     <section>
@@ -116,6 +132,7 @@ function buildSkeleton() {
           <button type="button" class="btn" id="btn-hint" data-action="hint">${escHtml(S.actions.hint)}</button>
           <button type="button" class="btn" id="btn-sandbox" data-action="sandbox">${escHtml(S.actions.sandbox)}</button>
         </div>
+        <div id="context-hint" role="status" hidden></div>
         <div class="sandbox-panel" id="sandbox-panel" hidden>
           <h2>${escHtml(S.sandbox.title)}</h2>
           <div class="row">
@@ -685,10 +702,10 @@ function activateCard(side, id) {
   // schematic card
   if (selectedLayout) {
     const cur = state.data.binding.devices[selectedLayout];
-    if (cur === id) M.removePair(state, selectedLayout);
-    else M.setPair(state, selectedLayout, id);
+    const edited = cur === id ? M.removePair(state, selectedLayout) : M.setPair(state, selectedLayout, id);
     selectedLayout = null;
     render();
+    if (edited) afterEdit();
     return;
   }
   const bind = state.data.binding.devices;
@@ -777,11 +794,11 @@ function onPointerUp(ev) {
     const lid = d.id;
     const sid = target.dataset.id;
     const cur = state.data.binding.devices[lid];
-    if (cur === sid) M.removePair(state, lid);
-    else M.setPair(state, lid, sid);
+    const edited = cur === sid ? M.removePair(state, lid) : M.setPair(state, lid, sid);
     selectedLayout = null;
     notice = null;
     render();
+    if (edited) afterEdit();
   } else {
     positionBoard(); // drop the temporary drag line
   }
@@ -812,22 +829,25 @@ root.addEventListener("click", (ev) => {
       selectedLayout = null;
       notice = null;
       render();
+      clearHint();
     }
     return;
   }
   const flipBtn = t.closest("[data-flip]");
   if (flipBtn) {
     const [side, id] = splitDev(flipBtn.dataset.flip);
-    M.flipType(state, side, id);
+    const flipped = M.flipType(state, side, id);
     notice = null;
     render();
+    if (flipped) afterEdit();
     return;
   }
   const removeBtn = t.closest("[data-remove]");
   if (removeBtn) {
-    M.removePair(state, removeBtn.dataset.remove);
+    const removed = M.removePair(state, removeBtn.dataset.remove);
     notice = null;
     render();
+    if (removed) afterEdit();
     return;
   }
   const card = t.closest("[data-dev]");
@@ -865,6 +885,7 @@ root.addEventListener("click", (ev) => {
       notice = null;
       M.runMatch(state);
       render();
+      afterRun();
       break;
     case "reset":
       M.resetState(state, instances);
@@ -873,6 +894,7 @@ root.addEventListener("click", (ev) => {
       selectedLayout = null;
       notice = null;
       render();
+      clearHint();
       break;
     case "hint":
       hintShown = !hintShown;
@@ -884,6 +906,7 @@ root.addEventListener("click", (ev) => {
       selectedLayout = null;
       notice = null;
       render();
+      clearHint();
       break;
     case "preset": {
       const sel = document.getElementById("preset-select");
@@ -892,6 +915,7 @@ root.addEventListener("click", (ev) => {
       selectedLayout = null;
       notice = null;
       render();
+      clearHint();
       break;
     }
     case "reveal":
@@ -899,16 +923,20 @@ root.addEventListener("click", (ev) => {
       selectedLayout = null;
       notice = null;
       render();
+      clearHint();
       break;
     case "setpair": {
       const l = document.getElementById("pair-layout").value;
       const s = document.getElementById("pair-schematic").value;
-      if (M.setPair(state, l, s)) {
+      const set = M.setPair(state, l, s);
+      if (set) {
         document.getElementById("pair-layout").value = "";
         document.getElementById("pair-schematic").value = "";
       }
       notice = null;
       render();
+      if (set) afterEdit();
+      else showHint("setpairBlocked", "info"); // blocked action: why + how to continue
       break;
     }
     case "theme": {
@@ -932,11 +960,93 @@ root.addEventListener("keydown", (ev) => {
 
 root.addEventListener("pointerdown", onPointerDown);
 
+// ---------------- spotlight tour + contextual hints (Lab UX v2) ----------------
+// PURE UI ONLY: the tour and the hints never call a model mutation, never set the
+// anti-gaming userActed flag and never change check/status semantics — every existing
+// test expectation keeps passing. Tour clicks are stopPropagation()ed inside
+// spotlight-tour.js and the overlay is attached to document.body (not #board-card).
+
+/** The 6 numbered tour steps; targets are the lab's existing DOM ids (a step may
+ *  highlight several — the ring surrounds their union). {run} is filled with the
+ *  ACTIVE language's actions.run so no template carries another language's label. */
+function tourSteps() {
+  const T = S.tour.steps;
+  const body = (i) => fill(T[i].body, { run: S.actions.run });
+  return [
+    { target: "#step-bar", title: T[0].title, body: body(0) },
+    { target: ["#devices-schematic", "#devices-layout"], title: T[1].title, body: body(1) },
+    { target: ["#binding-card", "#board-arrows"], title: T[2].title, body: body(2) },
+    { target: "#btn-run", title: T[3].title, body: body(3) },
+    { target: ["#metrics-card", "#widget-rules"], title: T[4].title, body: body(4) },
+    { target: ["#btn-reset", "#btn-hint", "#btn-sandbox"], title: T[5].title, body: body(5) },
+  ];
+}
+
+function showHint(key, kind, map) {
+  if (hint) hint.show(fill(S.hint[key], map || {}), kind);
+}
+
+function clearHint() {
+  if (hint) hint.clear();
+}
+
+/** After a meaningful board edit (type flip / binding change): a subtle nudge to run
+ *  the match — unless the build now dangles (R5), which explains why + how to continue. */
+function afterEdit() {
+  const badges = state.data ? M.ruleBadges(state.data) : null;
+  if (badges && !badges.binding.ok) showHint("dangling", "warn");
+  else showHint("nudge", "info", { run: S.actions.run });
+}
+
+/** After Run match: diagnostic direction on a fail (what the build did vs what the
+ *  step requires, without giving the answer away), advance prompt on a clear. */
+function afterRun() {
+  if (state.sandbox) {
+    clearHint(); // sandbox runs never evaluate a challenge — no verdict hint
+    return;
+  }
+  if (state.status === "pass") {
+    const idx = M.CHALLENGES.findIndex((c) => c.id === state.challengeId);
+    const last = idx < 0 || idx === M.CHALLENGES.length - 1;
+    showHint(last ? "stepClearLast" : "stepClear", "ok", {
+      n: Object.keys(state.cleared).length,
+      total: M.CHALLENGES.length,
+    });
+  } else if (state.status === "fail") {
+    if (state.runError) {
+      showHint("runError", "warn", { msg: state.runError });
+    } else {
+      const m = state.runResult ? state.runResult.count : 0;
+      const x = state.runResult ? state.runResult.mismatchCount : 0;
+      showHint(state.edited ? "runFail" : "runNoEdit", "warn", { m, x });
+    }
+  }
+}
+
 // ---------------- boot ----------------
 
 async function boot() {
   initTheme();
   buildSkeleton();
+  // Lab UX v2: contextual-hint host + spotlight tour. Both are pure UI — the tour opens
+  // ON TOP of the auto-loaded step-1 board (never instead of it) and never calls the model.
+  hint = createContextHint(document.getElementById("context-hint"));
+  tour = createSpotlightTour({
+    storageKey: "lab07-tour-done",
+    steps: tourSteps(),
+    strings: {
+      label: S.tour.label,
+      skip: S.tour.skip,
+      back: S.tour.back,
+      next: S.tour.next,
+      done: S.tour.done,
+      counter: (i, n) => fill(S.tour.counter, { i, n }),
+    },
+  });
+  document.getElementById("tour-redo").addEventListener("click", (ev) => {
+    ev.stopPropagation(); // a tour click never reaches the lab handlers
+    tour.start(0);
+  });
   await Promise.all(
     INSTANCE_IDS.map(async (id) => {
       const resp = await fetch(`instances/${id}.json`);
@@ -949,6 +1059,11 @@ async function boot() {
   // stays behind its gate: a real learner action (Run match / an edit) is required to pass.
   if (M.CHALLENGES.length) M.loadChallenge(state, M.CHALLENGES[0], instances);
   render();
+  // First-visit auto-launch, AFTER the first render: the tour opens on top of the
+  // populated board. Skip/Done/Esc persist localStorage["lab07-tour-done"]="done" and
+  // a reload does not re-open; localStorage["spotlight-tour-disabled"]="1" is the audit
+  // kill-switch. __labReady is set after this so tests see the tour already open.
+  tour.maybeAutoLaunch();
   // keep the SVG arrows + badges glued to the cards on resize / reflow / font load
   window.addEventListener("resize", positionBoard);
   if (window.ResizeObserver) new ResizeObserver(() => positionBoard()).observe(document.getElementById("match-board"));
@@ -962,6 +1077,10 @@ async function boot() {
     challengeIds: M.CHALLENGE_IDS,
     instanceIds: INSTANCE_IDS,
     instances: () => JSON.parse(JSON.stringify(instances)),
+    tour: {
+      isOpen: () => tour.isOpen(),
+      current: () => tour.current(),
+    },
     ui: {
       get walkIndex() {
         return walkIndex;

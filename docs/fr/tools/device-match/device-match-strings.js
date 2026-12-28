@@ -17,7 +17,13 @@
  * a Stage-4 key keep that key's existing fr/zh translation (verdicts.entry/ok/bad/empty/error,
  * ruleDeck.r2Ok/r2Bad/r4Val/r5Ok/r5Bad, challenges.warm-up.goal/hint, challenges.all-match.goal/hint).
  * Every NEW or CHANGED key carries the EN text as a fr/zh PLACEHOLDER pending the lab-localizer
- * pass (see the UX-v2 upgrade report for the full list).
+ * pass (see the UX-v2 upgrade report for the full list). The whole "tour" and "hint" namespaces
+ * (Lab UX v2 spotlight tour + contextual hints, wired in device-match.js via spotlight-tour.js)
+ * were translated by the lab-localizer subagent on 2026-12-29 (placeholders {i} {n} {m} {x}
+ * {msg} {run} {total} preserved exactly; {run} is filled with the ACTIVE language's actions.run
+ * at render time, so no template ever contains another language's literal title or run label).
+ * None contains the check_lab_initial_state placeholder phrases ("pick a challenge",
+ * "choose a step", "select a step", "pick one").
  */
 
 export const DEFAULT_LANG = "en";
@@ -203,6 +209,67 @@ export const STRINGS = {
       },
     },
     footer: { handoffLabel: "Next lab", scopeNote: "Scope: device matching only — binding + type agreement." },
+    // Lab UX v2 (spotlight tour + contextual hints). {run} is filled with actions.run of the
+    // ACTIVE language at render time, so no template ever carries another language's literal
+    // title/run label (the leftover-language ban scan stays clean on untranslated placeholders).
+    tour: {
+      label: "Spotlight tutorial",
+      skip: "Skip tutorial",
+      back: "Back",
+      next: "Next",
+      done: "Done",
+      redo: "? Tour",
+      counter: "{i} / {n}",
+      steps: [
+        {
+          title: "Challenge steps",
+          body:
+            "Five progressive challenges aligned with the lesson parts. The highlighted step is active and its goal line states what to build; cleared steps carry a ✓. Nothing passes on load or from a step click — only your own run counts.",
+        },
+        {
+          title: "Device cards & type badges",
+          body:
+            "Schematic devices on the left, layout devices on the right. Each card shows its id, its pin→net labels and a clickable type badge: click a badge to flip nmos ↔ pmos and watch the counters and verdict badges update live.",
+        },
+        {
+          title: "Bindings & arrows",
+          body:
+            "A binding is only a claim. Click a layout card, then a schematic card (or drag one onto the other) to bind or unbind a pair; the pair editor takes any ids. Curved arrows and ✓/✗ badges show each pair's live verdict.",
+        },
+        {
+          title: "The primary action",
+          body:
+            "Press {run} to execute the match on your current build and evaluate the active step. Nothing is pre-computed — the run is yours, and an edit after a run cancels it.",
+        },
+        {
+          title: "Verdicts, counters & rule deck",
+          body:
+            "The verdict list and the R1–R6 rule deck are live views of the current build, and the Matched / Mismatches counters on the board update with every edit — all of it before any run.",
+        },
+        {
+          title: "Reset, Hint & Sandbox",
+          body:
+            "Reset restores the step's starter build · Hint reveals a nudge for the active step · Sandbox opens free play with presets and a study reveal (sandbox runs never evaluate a challenge). Replay this tour anytime with the ? Tour button in the header.",
+        },
+      ],
+    },
+    hint: {
+      runNoEdit:
+        "Not cleared — this run scored {m} matched / {x} mismatches on the untouched starter. This step needs a build of your own: compare the goal line with the board, make an edit, then run again.",
+      runFail:
+        "Not cleared — this run scored {m} matched / {x} mismatches on your build. Compare the counters and the verdict list with the goal line, adjust the build, then run again.",
+      runError:
+        "The run stopped on a clean error: {msg}. Fix the reference it names — re-point or remove the pair — then run again.",
+      nudge: "Build updated — press {run} to score it against the goal line.",
+      dangling:
+        "That pair points at an id with no card on the board, so a run stops with a clean error naming it. Re-point the pair at an existing card, remove it with its × button, or run to see the error.",
+      setpairBlocked:
+        "A pair needs both a layout id and a schematic id — fill in the two fields, then set the pair.",
+      stepClear:
+        "Step cleared — {n}/{total} done. Advance to the next step when you are ready, or keep experimenting on this build.",
+      stepClearLast:
+        "Step cleared — {n}/{total} done. That was the last step on the bar — keep experimenting, or replay the tour with the ? Tour button.",
+    },
   },
 
   fr: {
@@ -385,6 +452,66 @@ export const STRINGS = {
       },
     },
     footer: { handoffLabel: "Labo suivant", scopeNote: "Périmètre : correspondance des dispositifs uniquement — liaison + accord de type." },
+    // tour/hint namespaces translated by the lab-localizer subagent (2026-12-29);
+    // placeholders {i} {n} {m} {x} {msg} {run} {total} preserved exactly (see header).
+    tour: {
+      label: "Tutoriel guidé",
+      skip: "Passer le tutoriel",
+      back: "Retour",
+      next: "Suivant",
+      done: "Terminé",
+      redo: "? Tutoriel",
+      counter: "{i} / {n}",
+      steps: [
+        {
+          title: "Étapes de défi",
+          body:
+            "Cinq défis progressifs alignés sur les parties de la leçon. L'étape surlignée est active et sa ligne d'objectif indique quoi construire ; les étapes réussies portent un ✓. Rien ne passe au chargement ni depuis un clic d'étape — seule votre propre exécution compte.",
+        },
+        {
+          title: "Cartes de dispositifs & badges de type",
+          body:
+            "Dispositifs du schéma à gauche, dispositifs du layout à droite. Chaque carte affiche son id, ses étiquettes broche→réseau et un badge de type cliquable : cliquez sur un badge pour inverser nmos ↔ pmos et regardez les compteurs et les badges de verdict se mettre à jour en direct.",
+        },
+        {
+          title: "Liaisons & flèches",
+          body:
+            "Une liaison n'est qu'une affirmation. Cliquez sur une carte layout, puis sur une carte schéma (ou glissez l'une sur l'autre) pour lier ou délier une paire ; l'éditeur de paires accepte tous les ids. Les flèches courbes et les badges ✓/✗ montrent le verdict en direct de chaque paire.",
+        },
+        {
+          title: "L'action principale",
+          body:
+            "Appuyez sur {run} pour exécuter la correspondance sur votre construction actuelle et évaluer l'étape active. Rien n'est précalculé — l'exécution est à vous, et une modification après une exécution l'annule.",
+        },
+        {
+          title: "Verdicts, compteurs & jeu de règles",
+          body:
+            "La liste des verdicts et le jeu de règles R1–R6 sont des vues en direct de la construction actuelle, et les compteurs Correspondances / Désaccords du plateau se mettent à jour à chaque modification — le tout avant toute exécution.",
+        },
+        {
+          title: "Réinitialiser, Indice & Bac à sable",
+          body:
+            "Réinitialiser restaure la construction de départ de l'étape · Indice révèle un coup de pouce pour l'étape active · Bac à sable ouvre un jeu libre avec préréglages et révélation d'étude (les exécutions du bac à sable n'évaluent jamais un défi). Rejouez ce tutoriel à tout moment avec le bouton ? Tutoriel dans l'en-tête.",
+        },
+      ],
+    },
+    hint: {
+      runNoEdit:
+        "Pas encore réussi — cette exécution a obtenu {m} correspondances / {x} désaccords sur la construction de départ intacte. Cette étape exige une construction à vous : comparez la ligne d'objectif avec le plateau, faites une modification, puis relancez.",
+      runFail:
+        "Pas encore réussi — cette exécution a obtenu {m} correspondances / {x} désaccords sur votre construction. Comparez les compteurs et la liste des verdicts avec la ligne d'objectif, ajustez la construction, puis relancez.",
+      runError:
+        "L'exécution s'est arrêtée sur une erreur propre : {msg}. Corrigez la référence qu'elle nomme — re-pointez ou retirez la paire — puis relancez.",
+      nudge: "Construction mise à jour — appuyez sur {run} pour la noter par rapport à la ligne d'objectif.",
+      dangling:
+        "Cette paire pointe vers un id sans carte sur le plateau : une exécution s'arrête donc sur une erreur propre qui le nomme. Re-pointez la paire vers une carte existante, retirez-la avec son bouton ×, ou lancez pour voir l'erreur.",
+      setpairBlocked:
+        "Une paire exige à la fois un id layout et un id schéma — remplissez les deux champs, puis définissez la paire.",
+      stepClear:
+        "Étape réussie — {n}/{total} terminées. Passez à l'étape suivante quand vous êtes prêt, ou continuez à expérimenter sur cette construction.",
+      stepClearLast:
+        "Étape réussie — {n}/{total} terminées. C'était la dernière étape de la barre — continuez à expérimenter, ou rejouez le tutoriel avec le bouton ? Tutoriel.",
+    },
   },
 
   zh: {
@@ -563,5 +690,65 @@ export const STRINGS = {
       },
     },
     footer: { handoffLabel: "下一实验", scopeNote: "范围：仅器件匹配——绑定 + 类型一致。" },
+    // tour/hint namespaces translated by the lab-localizer subagent (2026-12-29);
+    // placeholders {i} {n} {m} {x} {msg} {run} {total} preserved exactly (see header).
+    tour: {
+      label: "分步导览",
+      skip: "跳过导览",
+      back: "上一步",
+      next: "下一步",
+      done: "完成",
+      redo: "? 导览",
+      counter: "{i} / {n}",
+      steps: [
+        {
+          title: "挑战步骤",
+          body:
+            "五个循序渐进的挑战，与课程各部分相对应。高亮的步骤处于激活状态，其目标行说明需要构建什么；已完成的步骤带有 ✓。页面加载或点击步骤都不会通过任何挑战——只有你自己的运行才有效。",
+        },
+        {
+          title: "器件卡片与类型徽章",
+          body:
+            "原理图器件在左，版图器件在右。每张卡片显示其 id、引脚→网络标签和一个可点击的类型徽章：点击徽章可翻转 nmos ↔ pmos，观察计数器和判定徽章实时更新。",
+        },
+        {
+          title: "绑定与箭头",
+          body:
+            "绑定只是一种声明。点击版图卡片，再点击原理图卡片（或把一张拖到另一张上）以绑定或解绑一对；绑定对编辑器接受任意 id。弯曲的箭头和 ✓/✗ 徽章显示每一对的实时判定。",
+        },
+        {
+          title: "主要操作",
+          body:
+            "按「{run}」在当前构建上执行匹配，并评估激活的步骤。没有什么是预先算好的——运行属于你，而运行之后的编辑会使它失效。",
+        },
+        {
+          title: "判定、计数器与规则面板",
+          body:
+            "判定列表和 R1–R6 规则面板是当前构建的实时视图，匹配板上的「匹配 / 不匹配」计数器随每次编辑更新——所有这些都发生在运行之前。",
+        },
+        {
+          title: "重置、提示与沙盒",
+          body:
+            "「重置」恢复该步骤的初始构建 · 「提示」给出激活步骤的一点指点 · 「沙盒」打开带预设和学习揭示的自由练习（沙盒中的运行永远不会评估挑战）。随时可用页头中的「? 导览」按钮重播本导览。",
+        },
+      ],
+    },
+    hint: {
+      runNoEdit:
+        "未通过——这次运行在未改动的初始构建上得到 {m} 对匹配 / {x} 个不匹配。此步骤需要你自己的构建：把目标行与匹配板对比，做一次编辑，然后再次运行。",
+      runFail:
+        "未通过——这次运行在你的构建上得到 {m} 对匹配 / {x} 个不匹配。把计数器和判定列表与目标行对比，调整构建，然后再次运行。",
+      runError:
+        "运行因清晰错误而停止：{msg}。修复它点名的引用——重新指向或移除该绑定对——然后再次运行。",
+      nudge: "构建已更新——按「{run}」对照目标行为它评分。",
+      dangling:
+        "该绑定对指向一个在匹配板上没有卡片的 id，因此运行会因清晰错误而停止并点名它。把绑定对重新指向现有的卡片，用它的 × 按钮移除，或直接运行以查看错误。",
+      setpairBlocked:
+        "一个绑定对需要版图 id 和原理图 id 两者——填写这两个字段，然后设置绑定对。",
+      stepClear:
+        "步骤已通过——{n}/{total} 已完成。准备好后进入下一步，或继续在这份构建上实验。",
+      stepClearLast:
+        "步骤已通过——{n}/{total} 已完成。这是栏上最后一个步骤——继续实验，或用「? 导览」按钮重播导览。",
+    },
   },
 };

@@ -102,6 +102,16 @@ body {
 }
 #theme-toggle { flex: 0 0 auto; }
 
+/* lab HUD actions: spotlight-tour redo + theme toggle (Lab UX v2). The tour overlay
+   itself is styled by spotlight-tour.js from the canonical shell tokens. */
+.head-actions { display: flex; flex: 0 0 auto; gap: 8px; align-items: flex-start; }
+#tour-redo { white-space: nowrap; }
+
+/* contextual action-hint region (Lab UX v2): colors/border come from spotlight-tour.js
+   (canonical tokens); this rule only places it in the challenge card flow, under the
+   action row, so showing/hiding it never covers a button. */
+#context-hint { margin: 8px 0 4px; }
+
 .lab-main {
   max-width: 1280px;
   margin: 0 auto;
