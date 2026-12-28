@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Labo 07 · Partie 5 : Ce que le verdict ne vérifie jamais</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>
+/* v5.3: follow the site-wide light/dark theme (localStorage "site-theme", written by the page that frames this
+   lesson). Same-origin pages hear the "storage" event, so a toggle on the site flips this page live too. */
+try { var __t = localStorage.getItem("site-theme"); if (__t === "dark" || __t === "light") document.documentElement.dataset.theme = __t; } catch (e) {}
+window.addEventListener("storage", function (e) { if (e.key === "site-theme") document.documentElement.dataset.theme = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : ""; });
+</script>
+<style>@font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}</style>
+<meta name="lesson:title" content="Ce que le verdict ne vérifie jamais">
+<meta name="lesson:duration" content="173.8">
+<meta name="lesson:engine" content="5.14.0">
+<style>
+/* lesson.css — styles for the animated lesson player (lesson-engine.js).
+   Layout: one reading column. A 16:9 stage carries the lesson; captions and transport sit under it,
+   then chapters and the "your turn" bench. Group colours follow the course labs: the group holding
+   the first node name is blue, the next green, then amber and rose; cut edges are red. */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --ink: #17201c;
+  --muted: #56625c;
+  --line: #d6ddd8;
+  --stage: #fbfcfa;
+  --edge: #7a8780;
+  --g0: #1d4ed8;
+  --g1: #0f6b5c;
+  --g2: #b45309;
+  --g3: #9f1239;
+  --cut: #dc2626;
+  --heavy: #b45309;
+  --copper: #a8662a;
+  --unplaced: #94a3b8;
+  --tint0: rgba(29, 78, 216, 0.07);
+  --tint1: rgba(15, 107, 92, 0.08);
+  --said: #17201c;
+  --unsaid: #9aa49f;
+  --mark: #fde68a;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* ---- v5.13.0 "Dark Silicon CAD" shared design tokens (lesson-animator + interactive lab) ----
+     One palette for both surfaces: a deep silicon-slate board, a 1-unit drafting grid, cyan M1,
+     diagonally hatched coral M2, amber-gold VIA with a crosshair, and crimson violation pills.
+     The interactive lab (lab-src/violation-markers.css) declares the SAME token names/values. */
+  --ds-board: #f6f8fb;            /* drafting-paper light board */
+  --ds-board-ink: #0f172a;        /* board coordinate/label ink on light */
+  --ds-grid: #dbe3ee;             /* 1-unit grid line on light */
+  --ds-grid-strong: #b6c2d4;      /* chip border / coordinate ticks on light */
+  --ds-m1: #0891b2;               /* cyan M1 */
+  --ds-m1-soft: rgba(8, 145, 178, 0.16);
+  --ds-m2: #e11d48;               /* coral M2 (diagonally hatched) */
+  --ds-m2-soft: rgba(225, 29, 72, 0.14);
+  --ds-via: #d97706;              /* amber-gold VIA (crosshair) */
+  --ds-via-soft: rgba(217, 119, 6, 0.18);
+  --ds-violation: #dc2626;        /* crimson-red violation pill (W.M1, S.M1, E.VIA_M2) */
+  --ds-violation-ink: #ffffff;
+  --ds-safe-top: 20cqw;           /* reserved top safe-zone band for titles/subtitles */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531;
+    --stage: #111916; --edge: #85938c; --g0: #6f8fff; --g1: #36b39b; --g2: #f59e0b; --g3: #fb7185;
+    --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
+    --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
+    --said: #e6ece9; --unsaid: #5f6b66; --mark: #78350f;
+    /* v5.13.0 Dark Silicon CAD — deep silicon-slate board */
+    --ds-board: #0d1117; --ds-board-ink: #e5eaf3; --ds-grid: #1c2530; --ds-grid-strong: #3a4a5f;
+    --ds-m1: #22d3ee; --ds-m1-soft: rgba(34, 211, 238, 0.18);
+    --ds-m2: #fb7185; --ds-m2-soft: rgba(251, 113, 133, 0.16);
+    --ds-via: #fbbf24; --ds-via-soft: rgba(251, 191, 36, 0.20);
+    --ds-violation: #f87171; --ds-violation-ink: #1a0505;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531;
+  --stage: #111916; --edge: #85938c; --g0: #6f8fff; --g1: #36b39b; --g2: #f59e0b; --g3: #fb7185;
+  --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
+  --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
+  --said: #e6ece9; --unsaid: #5f6b66; --mark: #78350f;
+  /* v5.13.0 Dark Silicon CAD — deep silicon-slate board */
+  --ds-board: #0d1117; --ds-board-ink: #e5eaf3; --ds-grid: #1c2530; --ds-grid-strong: #3a4a5f;
+  --ds-m1: #22d3ee; --ds-m1-soft: rgba(34, 211, 238, 0.18);
+  --ds-m2: #fb7185; --ds-m2-soft: rgba(251, 113, 133, 0.16);
+  --ds-via: #fbbf24; --ds-via-soft: rgba(251, 191, 36, 0.20);
+  --ds-violation: #f87171; --ds-violation-ink: #1a0505;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }   /* v5.4: the canvas itself follows the theme — an embedded page never falls back to the default white in dark mode */
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px; margin: 0;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 22px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.lede a, .note a { color: inherit; }
+
+/* ---------- player ---------- */
+.player { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.stage { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: var(--stage); container-type: inline-size; overflow: hidden; }
+.stage svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.ov { position: absolute; opacity: 0; will-change: opacity, transform; }
+.ov [data-a] { display: inline-block; opacity: 0; }
+
+.hl { font-family: var(--display); font-weight: 700; font-size: 4.3cqw; line-height: 1.08; letter-spacing: -0.01em; max-width: 60cqw; }
+.hl b, .tag b, .sub b, .qcard b { color: var(--g0); font-weight: 700; }
+.red { color: var(--cut); }
+.sub { font-family: var(--body); font-size: 2.1cqw; color: var(--muted); font-weight: 600; margin-top: .6cqw; }
+.term { display: grid; gap: .4cqw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1.4cqw 1.8cqw; box-shadow: 0 .6cqw 2cqw rgba(0,0,0,.06); }
+.term .t { font-family: var(--display); font-size: 3.4cqw; font-weight: 700; }
+.term .d { font-size: 1.9cqw; color: var(--muted); }
+.chip { display: inline-block; font-family: var(--mono); font-size: 2.2cqw; font-weight: 500; padding: .5cqw 1.3cqw; border-radius: 99px; border: 2px solid var(--ink); background: var(--surface); }
+.tag { font-family: var(--body); font-weight: 700; font-size: 2.2cqw; background: var(--surface); border: 1px solid var(--line); border-radius: .9cqw; padding: .6cqw 1.2cqw; }
+.tags { display: grid; gap: 1cqw; justify-items: start; }
+.tag .n, .num { font-family: var(--mono); color: var(--heavy); }
+.label { font-family: var(--display); font-weight: 700; font-size: 2.8cqw; }
+.label.c0 { color: var(--g0); } .label.c1 { color: var(--g1); } .label.c2 { color: var(--g2); } .label.c3 { color: var(--g3); }
+.vocab { display: grid; gap: .8cqw; font-size: 2cqw; }
+.vocab div { background: var(--surface); border: 1px solid var(--line); border-radius: .8cqw; padding: .5cqw 1.1cqw; }
+.vocab b { font-family: var(--display); font-size: 2.3cqw; margin-right: .6cqw; }
+.eq { font-family: var(--mono); font-size: 3.4cqw; font-weight: 500; background: var(--surface); border: 1px solid var(--line); border-radius: 1cqw; padding: 1cqw 1.6cqw; white-space: nowrap; }
+.eq .red { font-weight: 700; }
+.stamp { font-family: var(--display); font-weight: 700; font-size: 6cqw; color: var(--cut); border: .45cqw solid var(--cut); border-radius: 1cqw; padding: .2cqw 1.6cqw; rotate: -9deg; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--stage) 80%, transparent); }
+.bigq { width: 100cqw; }
+.bigq .q { font-family: var(--display); font-size: 16cqw; font-weight: 700; line-height: 1; color: var(--muted); text-align: center; }
+.bigq .hl { max-width: none; text-align: center; font-size: 3.6cqw; }
+.cmp { display: grid; gap: 1cqw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.4cqw; padding: 2cqw 2.4cqw; width: 62cqw; box-shadow: 0 .8cqw 3cqw rgba(0,0,0,.08); }
+.cmp .row { display: grid; grid-template-columns: 1.4fr .7fr 1.3fr; align-items: baseline; gap: 1.4cqw; font-size: 2.3cqw; }
+.cmp .row .k { font-family: var(--mono); font-size: 3cqw; font-weight: 500; }
+.cmp .bad .k { color: var(--cut); }
+.cmp .good .k { color: var(--g1); }
+/* v5.4 UX: the "Pause & Guess" card is centered in the stage by its overlay — .ov-question spans the whole stage
+   with 12px padding and flex-centers the card, so the storyboard's x/y can no longer push it off the frame. */
+.ov-question { inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; }
+/* while the auto-pause pins the card, ONLY the asked card (.live, set by the engine) paints above the other
+   checkpoint cards and catches the pointer (scroll a too-tall card, select text); every other card stays
+   click-through, exactly as before — before v5.5 the rule matched every .qcard, so the invisible (opacity-0)
+   later-DOM cards stacked on top of the pinned one and ate its clicks */
+.stage.asking .ov-question.live { z-index: 6; }
+.stage.asking .ov-question.live .qcard { pointer-events: auto; }
+/* v5.4 UX: the card can never be taller than the stage minus the overlay's 24px padding — it scrolls internally
+   (overflow-y) instead of clipping off the bottom edge; vertical spacing tightened a touch for 3-option cards */
+.qcard { background: var(--surface); border: 2px solid var(--ink); border-radius: 1.4cqw; padding: 1.3cqw 2cqw; width: 44cqw; display: grid; gap: .5cqw; max-height: calc(100% - 24px); overflow-y: auto; }
+.qcard .e { font-family: var(--mono); font-size: 1.7cqw; letter-spacing: .1em; text-transform: uppercase; color: var(--heavy); }
+.qcard .q { font-family: var(--display); font-size: 3.1cqw; font-weight: 700; line-height: 1.12; }
+.qcard .h { font-size: 1.8cqw; color: var(--muted); }
+.qbtns { display: none; gap: .8cqw; flex-wrap: wrap; }
+.stage.asking .ov-question.live .qbtns { display: flex; }
+.qbtns .btn { font-size: 1.8cqw; padding: .55cqw 1.2cqw; }
+.qans { color: var(--ink); font-size: 1.9cqw; }
+.qans:empty { display: none; }
+/* v5.4: after an answer the options fold away and Continue ▶ stands out — playback auto-resumes in 2.5 s */
+.qcard.answered .qbtns { display: none; }
+/* v5.4 UX: option buttons render in uniform neutral text before the guess — even if a storyboard label still
+   carried markup, nothing inside a .qbtns button may take the accent colour (the engine also escapes labels) */
+.qcard .qbtns .btn :is(b, strong, .red, .num) { color: inherit; font-weight: inherit; }
+.qrow { display: flex; gap: .9cqw; justify-content: flex-end; }
+.qcard.answered .qrow .qcont { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+/* v5.4 UX: crisp hover/focus on the checkpoint option & action buttons (Skip/Continue too, and the bench copy):
+   an ~11% accent-tinted background + accent border + 1px lift, 120ms — the vars swap, so both themes get it */
+.qbtns .btn, .qrow .btn, .bench-opts .btn { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease; }
+.qbtns .btn:hover, .qbtns .btn:focus-visible,
+.qrow .btn:hover, .qrow .btn:focus-visible,
+.bench-opts .btn:hover, .bench-opts .btn:focus-visible {
+  background: color-mix(in srgb, var(--g0) 11%, var(--surface));
+  border-color: var(--g0); color: var(--ink); cursor: pointer; transform: translateY(-1px);
+}
+/* v5.5 UX: correct/wrong styling appears only AFTER a click (the picked option, plus the right one when the
+   pick is wrong) — before that all options are neutral; the tinted background makes the highlight unmistakable
+   and these rules sit after the hover rules, so they win the equal-specificity tie */
+.qbtns .btn.good { border-color: var(--g1); color: var(--g1); background: color-mix(in srgb, var(--g1) 14%, var(--surface)); }
+.qbtns .btn.bad { border-color: var(--cut); color: var(--cut); background: color-mix(in srgb, var(--cut) 12%, var(--surface)); }
+.thumbs { display: flex; gap: 2cqw; }
+.thumb { background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1cqw; display: grid; gap: .4cqw; justify-items: center; width: 22cqw; position: relative; }
+.thumb svg { width: 100%; height: auto; display: block; }
+.thumb .c { font-family: var(--mono); font-size: 1.75cqw; font-weight: 500; white-space: nowrap; }
+.thumb.best { border: 2px solid var(--g1); }
+.thumb .ok { position: absolute; top: -1.6cqw; right: -1.2cqw; background: var(--g1); color: #fff; font-weight: 700; font-size: 1.7cqw; border-radius: 99px; padding: .3cqw 1cqw; }
+
+.counter { display: grid; justify-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: .9cqw 1.6cqw; min-width: 15cqw; }
+.counter .l, .balance .l { font-family: var(--mono); font-size: 1.6cqw; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.counter .v { font-family: var(--mono); font-size: 6.2cqw; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.counter.bad .v { color: var(--cut); }
+.counter.good .v { color: var(--g1); }
+.balance { display: grid; gap: .8cqw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2cqw; padding: 1.2cqw 1.6cqw; width: 19cqw; }
+.bars { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.6cqw; height: 15cqw; align-items: end; }
+.bar { background: var(--g0); border-radius: .5cqw .5cqw 0 0; height: 0; display: flex; justify-content: center; align-items: flex-start; color: #fff; font-family: var(--mono); font-size: 2cqw; padding-top: .3cqw; }
+.bar.c1 { background: var(--g1); } .bar.c2 { background: var(--g2); } .bar.c3 { background: var(--g3); }
+.cap { position: absolute; left: -.6cqw; right: -.6cqw; height: 0; border-top: .3cqw dashed var(--cut); opacity: 0; }
+.cap span { position: absolute; right: 0; top: -2.6cqw; font-family: var(--mono); font-size: 1.5cqw; color: var(--cut); }
+.verdict { font-weight: 700; font-size: 1.9cqw; min-height: 1.2em; }
+.verdict.no { color: var(--cut); }
+.verdict.yes { color: var(--g1); }
+.banner { position: absolute; left: 2cqw; top: 2cqw; display: none; gap: 1cqw; align-items: center; pointer-events: auto; font-size: 1.9cqw; }
+.stage.free .banner { display: flex; }
+.banner b { font-family: var(--display); font-size: 2.6cqw; }
+
+/* svg pieces */
+.node rect { transition: fill .45s, stroke .45s; }
+.g0 rect { fill: var(--g0); stroke: var(--g0); }
+.g1 rect { fill: var(--g1); stroke: var(--g1); }
+.g2 rect { fill: var(--g2); stroke: var(--g2); }
+.g3 rect { fill: var(--g3); stroke: var(--g3); }
+.nu rect { fill: var(--unplaced); stroke: var(--unplaced); }
+.ncell rect { fill: var(--surface); stroke: var(--copper); stroke-width: 3; }
+.node text { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 21px; text-anchor: middle; dominant-baseline: central; }
+.ncell text { fill: var(--ink); }
+.node { cursor: pointer; }
+.node:focus-visible rect { stroke: var(--ink); stroke-width: 4; }
+.main { stroke: var(--edge); stroke-linecap: round; transition: stroke .35s; }
+.wire { stroke: var(--copper); stroke-width: 2.2; stroke-linecap: round; }
+.edge.cut .main { stroke: var(--cut); stroke-dasharray: 10 7; }
+.edge.heavy .main { stroke: var(--heavy); }
+.edge.pulse .main { animation: lesson-pulse 1s ease-in-out 2; }
+@keyframes lesson-pulse { 50% { stroke-width: 12; } }
+.wl rect { fill: var(--stage); stroke: var(--line); transition: fill .3s, stroke .3s; }
+.wl text { fill: var(--ink); font-family: var(--mono); font-size: 16px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.edge.cut .wl rect { stroke: var(--cut); }
+.edge.flash .wl rect { fill: var(--mark); stroke: var(--heavy); }
+.chipbody { fill: none; stroke: var(--copper); stroke-width: 3; }
+.pin { fill: var(--copper); }
+.divider { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 8 8; }
+.tint0 { fill: var(--tint0); }
+.tint1 { fill: var(--tint1); }
+
+/* captions */
+.captions { padding: 14px 18px; border-top: 1px solid var(--line); min-height: 3.6em; font-size: 19px; line-height: 1.45; }
+.captions span { color: var(--unsaid); transition: color .15s; }
+.captions span.said { color: var(--said); }
+.player.nocc .captions { display: none; }
+
+/* transport — v5.10: flat structure (scrub, play, time, seg, fsbtn, opts are all direct children).
+   Desktop: play | scrub+time (stacked) | seg | opts | fsbtn — same visual rhythm as before. */
+.transport { display: grid; grid-template-columns: auto 1fr auto auto auto; grid-template-areas: "play scrub seg opts fs" ". time . . ."; gap: 2px 14px; align-items: center; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.play { grid-area: play; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+.scrub { grid-area: scrub; align-self: end; min-width: 0; }
+.scrub input { width: 100%; accent-color: var(--g0); }
+.time { grid-area: time; align-self: start; font-family: var(--mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg { grid-area: seg; align-self: center; display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.opts { grid-area: opts; align-self: center; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.fsbtn { grid-area: fs; align-self: center; width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+.fsbtn:hover { border-color: var(--ink); }
+.fsbtn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button, .tbtn { font-family: var(--mono); font-size: 13px; padding: 6px 9px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tbtn { border: 1px solid var(--line); border-radius: 8px; }
+.tbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+/* v5.6: questions toggle + volume cluster */
+.qbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.volbox { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; background: var(--surface); }
+.volbox .vbtn { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 4px 2px; line-height: 1; }
+.volbox .vol { width: 90px; accent-color: var(--g0); }
+.volval { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--g0); outline-offset: 2px; }
+/* v5.10 (2026-12-22), mobile player layout — full-bleed stage + compact 2-row control bar.
+   Fixes proven on real phones at 390x844:
+   1. Stage was ~50-76% of viewport width due to stacked padding/borders across
+      shell -> player.html -> lesson iframe -> .player card. Now: body/wrap/player
+      go full-bleed (0 side padding, no border/radius) so the stage uses >=92%.
+   2. Control bar clipped off the right edge (speed buttons, subtitles select,
+      volume cut off) because play sat in a left column squeezing opts. Now:
+      scrub full-width on top; row 1 = play + time + seg + fullscreen;
+      row 2 = opts (subtitles, questions, volume, sounds) with compact sizing
+      (12-13px font, 6px 10px padding, 38-40px min-height, min-width: 0).
+   3. Captions tightened so stage + captions + controls fit above the fold. */
+@media (max-width: 640px) {
+  /* full-bleed: strip every horizontal padding/border between viewport and stage */
+  body { padding: 0 0 24px; }
+  .wrap { max-width: 100%; gap: 10px; }
+  header { padding: 0 10px; }
+  .player { border: 0; border-radius: 0; }
+  .stage { border-radius: 0; }
+  .cols, .note { padding: 0 10px; }
+  /* transport: scrub full-width top, then play+time+seg+fs, then opts wraps */
+  .transport {
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas: "scrub scrub scrub scrub" "play time seg fs" "opts opts opts opts";
+    gap: 6px 8px; padding: 8px 10px 10px;
+  }
+  .scrub { grid-area: scrub; align-self: center; }
+  .play { grid-area: play; width: 40px; height: 40px; font-size: 16px; align-self: center; }
+  .time { grid-area: time; align-self: center; font-size: 12px; white-space: nowrap; }
+  .seg { grid-area: seg; align-self: center; justify-self: start; min-width: 0; }
+  /* speed: hide the two intermediate rates on phones (1.25x/1.75x) so 1x/1.5x/2x + fullscreen
+     fit on one row without clipping — the hidden rates remain settable via localStorage */
+  .seg button:nth-child(2), .seg button:nth-child(4) { display: none; }
+  .fsbtn { grid-area: fs; align-self: center; width: 38px; height: 38px; font-size: 16px; }
+  .opts { grid-area: opts; justify-content: flex-start; gap: 6px; max-width: 100%; }
+  /* larger, easier-to-grab scrub thumb on touch screens */
+  .scrub input { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; cursor: pointer; }
+  .scrub input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--line); }
+  .scrub input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: var(--g0); border: 2px solid var(--surface); }
+  .scrub input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+  .scrub input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--g0); border: 2px solid var(--surface); }
+  /* compact control sizing — nothing clips off the right edge */
+  .seg button, .tbtn, .sbtn, .volbox .vbtn, .subsel select {
+    min-width: 0; min-height: 38px; padding: 6px 10px; font-size: 12.5px;
+  }
+  .seg button { padding: 6px 7px; font-size: 12px; }
+  .subsel { font-size: 12.5px; gap: 4px; min-width: 0; }
+  .subsel span { display: none; }  /* hide the "Subtitles" label text on phones — the select is self-evident */
+  .subsel select { max-width: 110px; }
+  /* compact volume cluster: mute + a 56px slider + value */
+  .volbox { padding: 2px 6px; gap: 4px; }
+  .volbox .vol { width: 56px; height: 30px; }
+  .volval { font-size: 11px; min-width: 2ch; }
+  /* captions: tighter so stage + captions + controls fit above the fold */
+  .captions { font-size: 15px; padding: 8px 10px; min-height: 2.8em; line-height: 1.4; }
+  /* Pause & Predict card on a phone — near full stage width, full-width tappable option
+     buttons (>= 44px tall), readable cqw-scaled text, and an internal scroll fallback so a tall
+     card never clips off the stage (the overlay keeps 8px padding, the card caps at 100% - 16px) */
+  .ov-question { padding: 8px; }
+  .qcard { width: 94cqw; max-height: calc(100% - 16px); padding: 3cqw 4cqw; gap: 1.6cqw; border-radius: 4cqw; }
+  .qcard .e { font-size: 3cqw; }
+  .qcard .q { font-size: 5.4cqw; }
+  .qcard .h, .qcard .qans { font-size: 3.6cqw; }
+  .qbtns { flex-direction: column; gap: 1.6cqw; }
+  .qbtns .btn { width: 100%; min-height: 44px; font-size: 4.2cqw; padding: 2cqw 3cqw; border-radius: 3cqw; }
+  .qrow { gap: 2cqw; }
+  .qrow .btn { flex: 1; min-height: 44px; font-size: 4.2cqw; padding: 2cqw 3cqw; border-radius: 3cqw; }
+}
+
+/* chapters + bench */
+.chapters { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chapters button { width: 100%; display: grid; grid-template-columns: 4.5em 1fr; gap: 10px; text-align: left; background: none; border: 0; border-left: 3px solid var(--line); padding: 6px 12px; font: inherit; color: var(--muted); cursor: pointer; }
+.chapters button .ts { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.chapters button[aria-current="true"] { border-left-color: var(--g0); color: var(--ink); font-weight: 600; }
+.cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; align-items: start; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+h2 { font-family: var(--display); font-size: 24px; margin: 0 0 8px; }
+.bench { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
+.bench.pulse { animation: lesson-benchin 1.2s ease 2; }
+@keyframes lesson-benchin { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--g0) 35%, transparent); } }
+.bench p { margin: 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn { font: 600 15px var(--body); padding: 8px 14px; border-radius: 9px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.seedbox { width: 5.5em; font: 500 15px var(--mono); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.feedback { border-left: 3px solid var(--g1); padding: 4px 0 4px 12px; }
+.feedback:empty { display: none; }
+.readout { font-family: var(--mono); font-size: 14.5px; background: var(--bg); border-radius: 8px; padding: 10px 12px; font-variant-numeric: tabular-nums; }
+.note { font-size: 14px; color: var(--muted); max-width: 70ch; }
+.ok { color: var(--g1); font-weight: 700; } .no { color: var(--cut); font-weight: 700; }
+.norec .node rect, .norec .main, .norec .wl rect { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .node rect, .main, .wl rect, .captions span { transition: none !important; }
+  .edge.pulse .main, .bench.pulse { animation: none; }
+}
+
+/* ---------- floorplan scene (B*-tree + floor of blocks) ----------
+   Block colours come from the lab (one fixed colour per block id, the course's paper palette) and are set inline.
+   Tree links: left child = solid ("next door"), right child = dashed ("upstairs"). The skyline is amber. */
+:root { --sky: #d97706; --waste: rgba(220, 38, 38, 0.10); --over: rgba(220, 38, 38, 0.13); --gridline: #e3e8e4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: #fbbf24; --waste: rgba(248, 113, 113, 0.14); --over: rgba(248, 113, 113, 0.16); --gridline: #1f2a26; } }
+:root[data-theme="dark"] { --sky: #fbbf24; --waste: rgba(248, 113, 113, 0.14); --over: rgba(248, 113, 113, 0.16); --gridline: #1f2a26; }
+.fp-gridlines line { stroke: var(--gridline); stroke-width: 1; }
+.fp-outline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 9 6; opacity: .55; }
+.fp-outline-lab { font-family: var(--mono); font-size: 14px; fill: var(--muted); text-anchor: end; }
+.fp-floorline { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.fp-axis text { font-family: var(--mono); font-size: 12.5px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.fp-axis .fp-axis-y { text-anchor: end; }
+.fp-overzone { fill: url(#fp-over); stroke: none; transition: opacity .3s; }
+.fp-over-line { stroke: var(--cut); stroke-width: 2.4; opacity: .55; }
+.fp-hatch-bg { fill: var(--waste); }
+.fp-hatch-line { stroke: var(--cut); stroke-width: 2; opacity: .35; }
+.fp-waste { fill: url(#fp-hatch); }
+.fpb rect { stroke-width: 2; fill-opacity: .92; }
+.fpb .fp-bid { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 21px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fpb .fp-dim { fill: #fff; font-family: var(--mono); font-size: 12.5px; text-anchor: middle; dominant-baseline: central; opacity: .9; pointer-events: none; }
+.fpb.out rect { stroke: var(--cut); stroke-width: 4; stroke-dasharray: 7 4; }
+.fpb.hl rect, .fpn.hl circle:not(.fp-ring) { stroke: var(--ink); stroke-width: 4; }
+.fp-sky { fill: none; stroke: var(--sky); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.fp-bbox { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 10 6; }
+.fp-bboxlab rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.fp-bboxlab text { font-family: var(--mono); font-size: 15px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.fp-coords circle { fill: var(--ink); }
+.fp-coords text { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.fp-edge { stroke: var(--edge); stroke-width: 3; stroke-linecap: round; }
+.fp-edge.right { stroke-dasharray: 8 6; }
+.fpn circle { stroke-width: 3; }
+.fpn .fp-ring { fill: none; stroke: var(--ink); stroke-width: 3; opacity: 0; }
+.fpn.hl .fp-ring { opacity: 1; }
+.fpn text { font-family: var(--body); font-weight: 700; font-size: 20px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fpk { cursor: pointer; }
+.fpk:focus-visible { outline: none; }
+.fpk:focus-visible rect, .fpk:focus-visible circle:not(.fp-ring) { stroke: var(--ink); stroke-width: 4; }
+.fp-badges circle { fill: var(--ink); }
+.fp-badges text { fill: var(--bg); font-family: var(--mono); font-size: 12.5px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.fp-link rect { fill: var(--surface); stroke: var(--line); }
+.fp-link text { font-family: var(--body); font-size: 13px; font-weight: 600; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.fp-legal { font-family: var(--body); font-weight: 700; font-size: 1.9cqw; background: var(--surface); border: 2px solid var(--line); border-radius: .9cqw; padding: .4cqw 1.1cqw; white-space: nowrap; }
+.fp-legal.yes { color: var(--g1); border-color: var(--g1); }
+.fp-legal.no { color: var(--cut); border-color: var(--cut); }
+.fp-counter { min-width: 17cqw; }
+.fp-thumb svg { max-height: 16cqw; }
+.fp-ops .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.norec .fp-overzone { transition: none !important; }
+
+/* ---------- placement scene (v5) ---------- */
+.pl-chip { fill: var(--tint0); stroke: none; }
+.pl-gridlines line { stroke: var(--line); stroke-width: 1; opacity: .55; }
+/* v5.1 heat grid: the GCell lattice and one tile per GCell, painted from the deposit replay */
+.pl-glines line { stroke: var(--heavy); stroke-width: 1.4; stroke-dasharray: 6 4; opacity: .6; }
+.pl-tile { stroke: none; }
+.pl-tilering { fill: none; stroke: var(--ink); stroke-width: 3; opacity: 0; }
+.pl-tilering.hl { opacity: 1; }
+.pl-wall { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 10 6; opacity: .5; transition: stroke .15s, opacity .15s; }
+.pl-wall.hit { stroke: var(--cut); opacity: 1; }
+.pl-axis text { font-family: var(--mono); font-size: 12px; fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.pl-axis .pl-axis-y { text-anchor: end; }
+.pl-net rect { fill: var(--edge); fill-opacity: .05; stroke: var(--edge); stroke-width: 1.6; }
+.pl-net line { stroke: var(--copper); stroke-width: 2.4; stroke-linecap: round; opacity: .8; }
+.pl-net text { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pl-net.hot rect { stroke: var(--heavy); stroke-width: 2.6; fill: var(--heavy); fill-opacity: .08; }
+.pl-trial { fill: none; stroke: var(--heavy); stroke-width: 2; stroke-dasharray: 6 5; }
+.plk { cursor: grab; outline: none; touch-action: none; }
+.plk rect { stroke: var(--surface); stroke-width: 1.5; }
+.plk text, .pl-ghost text { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 16px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.plk .pl-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.plk.hl .pl-ring, .plk:focus-visible .pl-ring { opacity: 1; }
+.plk.pad rect:not(.pl-ring) { stroke: var(--ink); stroke-width: 2.5; }
+.pl-ghost rect { fill: var(--heavy); fill-opacity: .35; stroke: var(--heavy); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-ghost.bad rect { fill: var(--cut); stroke: var(--cut); }
+.pl-ghost text { fill: var(--ink); }
+.pl-bestpos rect { fill: none; stroke-width: 2.2; stroke-dasharray: 4 4; }
+.pl-thermo .tube { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
+.pl-thermo text { font-family: var(--mono); font-size: 13px; fill: var(--muted); text-anchor: middle; }
+.pl-thermo text.v { font-size: 14px; font-weight: 500; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.pl-card text { font-family: var(--body); font-size: 18px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.pl-card .delta { font-family: var(--mono); font-size: 21px; font-weight: 500; }
+.pl-card .delta.worse, .pl-card .verdict.no { fill: var(--cut); }
+.pl-card .delta.better, .pl-card .verdict.yes { fill: var(--g1); }
+.pl-card .delta.free, .pl-card .verdict.free { fill: var(--muted); }
+.pl-card .verdict { font-weight: 700; font-size: 22px; text-anchor: end; }
+.pl-dice .track { fill: var(--line); fill-opacity: .55; stroke: var(--edge); stroke-width: 1.2; }
+.pl-dice .pfill { fill: var(--g1); opacity: .75; }
+.pl-dice .pfill.sure { opacity: .3; }
+.pl-dice text { font-family: var(--body); font-size: 15.5px; fill: var(--muted); }
+.pl-dice text.u { font-family: var(--mono); font-size: 13.5px; text-anchor: middle; fill: var(--ink); }
+.pl-dice .marker line { stroke: var(--ink); stroke-width: 2.5; }
+.pl-dice .marker circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.pl-dice .marker.yes circle { fill: var(--g1); } .pl-dice .marker.no circle { fill: var(--cut); }
+.pl-tally text { font-family: var(--body); font-size: 17px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; white-space: pre; }
+.pl-tally text.kinds { font-size: 15px; font-weight: 400; fill: var(--muted); }
+.pl-chart .axis, .pl-spread .axis { stroke: var(--edge); stroke-width: 1.5; }
+.pl-chart .cur { fill: none; stroke: var(--g0); stroke-width: 2.4; stroke-linejoin: round; }
+.pl-chart .best { fill: none; stroke: var(--g1); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-chart .dot { fill: var(--g0); stroke: var(--surface); stroke-width: 2; }
+.pl-chart .startline { stroke: var(--edge); stroke-width: 1; stroke-dasharray: 3 5; }
+.pl-chart text, .pl-spread text { font-family: var(--mono); font-size: 12.5px; fill: var(--muted); }
+.pl-chart .tick { text-anchor: end; dominant-baseline: central; }
+.pl-chart .tick.x, .pl-spread .tick.x { text-anchor: start; dominant-baseline: auto; }
+.pl-chart .tick.x.end { text-anchor: end; } .pl-spread .tick.x.mid { text-anchor: middle; }
+.pl-chart .lab.start { text-anchor: end; }
+.pl-chart .lab.bestl { fill: var(--g1); font-weight: 500; }
+.pl-spread .d { fill: var(--edge); }
+.pl-spread .d.hot { fill: var(--heavy); stroke: var(--surface); stroke-width: 1.5; }
+.pl-spread .median { stroke: var(--g0); stroke-width: 2; stroke-dasharray: 5 4; }
+.pl-spread .lab.med { fill: var(--g0); }
+.pl-spread .lab.hot { fill: var(--heavy); font-weight: 500; font-size: 13.5px; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pl-spread .lab.endl { text-anchor: end; }
+.pl-spread .lead { stroke: var(--heavy); stroke-width: 1.2; }
+.pl-spread .scap { font-family: var(--body); font-size: 15px; fill: var(--ink); }
+.pl-counter { min-width: 17cqw; }
+.pl-ops label { display: inline-flex; gap: 6px; align-items: center; font-size: 14.5px; }
+.pl-seed { width: 5.5em; font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.pl-thumb svg { width: 11cqw; }
+.pl-piles rect { fill: none; stroke: var(--cut); stroke-width: 3; }
+.pl-piles circle { fill: var(--cut); stroke: var(--surface); stroke-width: 2; }
+.pl-piles text { fill: #fff; font-family: var(--mono); font-weight: 500; font-size: 13px; text-anchor: middle; dominant-baseline: central; }
+.pl-land .ground { fill: var(--tint1); stroke: none; }
+.pl-land .line { fill: none; stroke: var(--g1); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pl-land .ball { fill: var(--heavy); stroke: var(--surface); stroke-width: 2.5; }
+.pl-land .lab { font-family: var(--body); font-size: 15.5px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+
+/* ---------- inside the all-parts player ---------- */
+html.embedded body { background: transparent; padding: 0; margin: 0; }
+html.embedded .wrap { padding: 14px 16px 6px; }   /* v5.4: clean padding when framed by the player (was 0) */
+/* v5.4: the part-title header is a surface card in BOTH themes, so dark mode keeps a readable heading on a
+   dark surface instead of pale text on the transparent (white-default) canvas */
+html.embedded .wrap > header { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+html.embedded .wrap > header .eyebrow { display: none; }
+html.embedded .wrap > header h1 { font-size: clamp(20px, 2.6vw, 28px); margin-top: 0; }
+
+/* ---------- subtitles menu ---------- */
+.subsel { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.subsel select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; }
+.captions:lang(zh) { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif; letter-spacing: .02em; }
+
+/* ---------- sounds button ---------- */
+.sbtn { font-family: var(--mono); font-size: 13px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.sbtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.sbtn[aria-pressed="false"] { color: var(--muted); }
+.opts { flex-wrap: wrap; }
+
+/* ---------- v5.7 routing scene (detailed-routing labs: track grid, blockages, pins, access points) ---------- */
+.rt-chip { fill: color-mix(in srgb, var(--stage) 82%, transparent); stroke: var(--copper); stroke-width: 3; }
+.rt-line { stroke: var(--line); stroke-width: 1; opacity: .8; }
+.rt-dot { fill: var(--edge); opacity: .55; }
+.rt-block { fill: color-mix(in srgb, var(--cut) 26%, var(--stage)); stroke: var(--cut); stroke-width: 2.4; stroke-dasharray: 8 5; }
+.rt-block.on { fill: color-mix(in srgb, var(--cut) 45%, var(--stage)); stroke-width: 3.4; }
+.rt-block.bad { fill: color-mix(in srgb, var(--cut) 60%, var(--stage)); }
+.rt-pin { cursor: pointer; }
+.rt-pin .rt-pinbody { fill: var(--g0); stroke: var(--ink); stroke-width: 2; }
+.rt-pin.sel .rt-pinbody { fill: var(--g2); stroke-width: 3.4; }
+.rt-pin .rt-pinlabel { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 17px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.rt-accbox { fill: var(--g1); stroke: var(--ink); stroke-width: 1.6; }
+.rt-accbox.blocked { fill: var(--cut); }
+.rt-acclabel { fill: var(--ink); font-family: var(--mono); font-size: 15px; font-weight: 500; }
+.rt-arrowline { stroke: var(--heavy); stroke-width: 3; }
+.rt-arrowhead { fill: var(--heavy); }
+.rt-arrow.hot .rt-arrowline { stroke: var(--cut); stroke-width: 5; }
+.rt-arrow.hot .rt-arrowhead { fill: var(--cut); }
+.rt-ring { stroke: var(--g2); }
+.rt-react.ok { stroke: var(--g1); }
+.rt-react.bad { stroke: var(--cut); }
+.rt-react.okfill { fill: var(--g1); stroke: none; }
+.rt-react.badfill { fill: var(--cut); stroke: none; }
+
+/* ---------- v5.9 pattern scene (DRC-style layout pattern matching: layers, rules, markers) ----------
+   Layer fills come from the lab (the course core's palette: M1 #2a6f97, M2 #bc4749, VIA #6a994e), set as
+   presentation attributes in the engine, so the CSS classes below only add strokes and effects. */
+.pt-chip { fill: color-mix(in srgb, var(--stage) 82%, transparent); stroke: var(--copper); stroke-width: 3; }
+.pt-grid line { stroke: var(--line); stroke-width: 1; opacity: .5; }
+.pt-shape { cursor: pointer; }
+.pt-shape rect { fill-opacity: .85; stroke-width: 2; }
+.pt-shape text { fill: #fff; font-family: var(--body); font-weight: 700; font-size: 17px; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, .25); stroke-width: 3px; }
+.pt-shape.hl rect { stroke: var(--ink); stroke-width: 4; fill-opacity: 1; }
+.pt-shape:focus-visible { outline: none; }
+.pt-shape:focus-visible rect { stroke: var(--ink); stroke-width: 4; }
+.pt-shape rect.bad { stroke: var(--cut); stroke-width: 4; }
+.pt-edge { stroke: var(--heavy); stroke-width: 5; stroke-linecap: round; opacity: 0; pointer-events: none; }
+.pt-medge { stroke: var(--heavy); stroke-width: 5; stroke-linecap: round; }
+.pt-marrow { stroke: var(--ink); stroke-width: 2.5; }
+.pt-mhead { fill: var(--ink); }
+.pt-mval { font-family: var(--mono); font-size: 15px; font-weight: 500; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pt-note { font-family: var(--body); font-size: 14px; font-weight: 600; fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; }
+.pt-badge rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+.pt-badge text { font-family: var(--mono); font-size: 13px; font-weight: 500; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+.pt-badge.ok rect { stroke: var(--g1); fill: color-mix(in srgb, var(--g1) 14%, var(--surface)); }
+.pt-badge.ok text { fill: var(--g1); font-weight: 700; }
+.pt-badge.no rect { stroke: var(--cut); fill: color-mix(in srgb, var(--cut) 12%, var(--surface)); }
+.pt-badge.no text { fill: var(--cut); font-weight: 700; }
+.pt-marker .pt-badge rect { fill: var(--cut); stroke: var(--cut); }
+.pt-marker .pt-badge text { fill: #fff; font-weight: 700; }
+.pt-marker.ok .pt-badge rect { fill: var(--g1); stroke: var(--g1); }
+.pt-mpole { stroke: var(--cut); stroke-width: 2.5; }
+.pt-marker.ok .pt-mpole { stroke: var(--g1); }
+.pt-react { fill: none; stroke-width: 5; }
+.pt-react.ok { stroke: var(--g1); }
+.pt-react.bad { stroke: var(--cut); }
+.pt-modes .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* v5.10.0 (2026-12-22): full-bleed embedded part page at <=640px.
+   MUST come after the v5.4 `html.embedded .wrap` rule (line ~445) — same
+   specificity, later wins. Strips the 16px side padding so the stage reaches
+   the iframe edges when the part page is framed by the player. */
+@media (max-width: 640px) {
+  html.embedded .wrap { padding-left: 0; padding-right: 0; }
+  html.embedded .wrap > header { margin-left: 6px; margin-right: 6px; }
+}
+
+/* ===== v5.10.1 (2026-12-22): desktop transport regression fix =====
+   v5.10.0's desktop grid (`auto 1fr auto auto auto`, areas "play scrub seg opts fs" /
+   ". time . . .") crushed .scrub to ~30-48px at ~1280px (the auto columns — seg 240px,
+   opts ~518px max-content — took everything, leaving the 1fr scrub column almost nothing),
+   wrapped .time vertically into 3 lines (it sat in the crushed column, no nowrap), and
+   wrapped "Sounds" onto a stray second opts row (opts flex-wrap: wrap under pressure).
+   Measured on eda-pattern_matching-module-lab3 part-1 EN at 946px transport content:
+   scrub 48px, time 48x40px (3 lines).
+   Fix — desktop (>640px) becomes a clean 2-row FLEX layout (all rules below are inside
+   min-width:641px media queries appended at the END of the file, so the <=640px mobile
+   cascade is bit-for-bit unchanged):
+     Row 1: .scrub spans 100% width (flex: 0 0 100%).
+     Row 2: single line — [play] [time nowrap] on the left, .seg's margin-left:auto pushes
+            [seg] [opts nowrap] [fsbtn] to the right. Every row-2 item is flex-shrink:0 so
+            nothing squishes; .transport keeps flex-wrap:wrap as a safety valve so narrow
+            widths wrap controls to extra rows instead of clipping off the right edge.
+   Compaction (row 2 must fit ~880px of transport content — the shell->player->part width
+   at a 1280px desktop viewport): 12.5px fonts, 5px 7-8px button padding, 56px volume
+   slider, 4px opts gap, 8px column gap, 42px play / 36px fullscreen.
+   Intermediate tier (641-939px part-page width): hides the two intermediate speed pills
+   and the subtitles label text (same pattern as mobile) + smaller volume, so row 2 stays
+   one line down to ~700px of content width. */
+@media (min-width: 641px) {
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px 12px; }
+  .scrub { flex: 0 0 100%; min-width: 0; align-self: auto; }
+  .scrub input { display: block; margin: 0; }   /* margin:0 — Chromium UA gives range inputs a 2px margin that overhangs the track */
+  .play { flex-shrink: 0; width: 42px; height: 42px; font-size: 17px; }
+  .time { flex-shrink: 0; white-space: nowrap; font-size: 12.5px; align-self: auto; }
+  .seg { margin-left: auto; flex-shrink: 0; align-self: auto; }
+  .seg button { flex-shrink: 0; font-size: 12.5px; padding: 5px 6px; }
+  .opts { flex-shrink: 0; flex-wrap: nowrap; gap: 3px; align-self: auto; }
+  .opts > * { flex-shrink: 0; }
+  .tbtn, .sbtn { font-size: 12.5px; padding: 5px 7px; }
+  .subsel { gap: 3px; font-size: 12.5px; }
+  .volbox { gap: 4px; padding: 2px 6px; }
+  .volbox .vol { width: 50px; }
+  .volval { font-size: 11px; min-width: 2ch; }
+  .fsbtn { flex-shrink: 0; width: 36px; height: 36px; font-size: 16px; align-self: auto; order: 1; }
+  /* order:1 — the DOM has .fsbtn BEFORE .opts (v5.10.0 grid placed it last via grid-area);
+     flex flows in DOM order, so pull .fsbtn after .opts to keep it at the far right. */
+}
+/* intermediate desktop (641-939px part-page width): same 2-row layout, compacted so
+   row 2 stays a single line — hide the 1.25x/1.75x pills and the subtitles label text
+   (the mobile pattern), shrink the volume slider, drop the numeric volume readout. */
+@media (min-width: 641px) and (max-width: 939px) {
+  .transport { gap: 6px 8px; padding: 8px 12px 10px; }
+  .seg button:nth-child(2), .seg button:nth-child(4) { display: none; }
+  .subsel span { display: none; }
+  .subsel select { max-width: 104px; }
+  .volbox .vol { width: 44px; }
+  .volval { display: none; }
+  .seg button, .tbtn, .sbtn { font-size: 12px; padding: 5px 7px; }
+}
+
+/* ===== v5.11.0 (2026-12-22): Hybrid Adaptive Mobile Video =====
+   (a) CSS pseudo-fullscreen fallback (iPhone Safari has no Fullscreen API): the engine sets
+       html.pseudo-fs on the part page and posts {type:"lesson-pseudo-fs"} up the iframe chain;
+       player.html and the site shell expand their iframes to position:fixed; inset:0; 100vw/100dvh
+       (z-index 9999, body scroll locked), so the part viewport becomes the full screen and the
+       .player card below fills it. The stage keeps its EXACT 16:9 box (overlays are %/cqw-
+       positioned against it) — width = min(100vw, (100dvh - chrome) * 16/9).
+   (b) Automatic landscape theater mode: at (orientation:landscape) and (max-height:500px) the
+       chrome compacts (embedded part-title card folded, compact captions/transport) and the
+       stage sizes itself from the available HEIGHT with the 16:9 ratio preserved
+       (width = min(100%, (100dvh - chrome) * 16/9), centered) — zero overflow, zero clipping.
+       The shell and player.html lock their iframes to the viewport with CSS !important in the
+       same query, so the height-driven stage cannot feed back into the JS content-height sizing.
+   Additive only: every rule below lives inside the new queries/blocks appended at the END of
+   the file — the >640px desktop (v5.10.1) and <=640px portrait (v5.10.0) cascades are untouched. */
+
+/* ---------- (a) pseudo-fullscreen ---------- */
+html.pseudo-fs, html.pseudo-fs body { overflow: hidden; }
+html.pseudo-fs .player {
+  position: fixed; inset: 0; z-index: 9999; margin: 0;
+  border: 0; border-radius: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  --fs-chrome: 150px;   /* captions + transport reserve (tuned per orientation below) */
+  --fs-w: min(100vw, calc((100dvh - var(--fs-chrome)) * 16 / 9));
+}
+html.pseudo-fs .player .stage,
+html.pseudo-fs .player .captions { flex: 0 0 auto; width: var(--fs-w); max-width: 100%; }
+html.pseudo-fs .player .stage { margin-top: auto; }      /* stage + captions center in the space */
+html.pseudo-fs .player .captions { margin-bottom: auto; max-height: 18dvh; overflow-y: auto; }
+html.pseudo-fs .player .transport { flex: 0 0 auto; width: 100%; max-width: 100%; }  /* full-width, pinned bottom */
+/* compact dismissible "rotate phone" hint (portrait pseudo-fs only — the engine shows it) */
+.fs-rotate-hint {
+  position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  z-index: 10000; display: flex; gap: 8px; align-items: center;
+  background: var(--ink); color: var(--bg); font-family: var(--body); font-size: 13px; font-weight: 600;
+  padding: 7px 12px; border-radius: 999px; box-shadow: 0 2px 12px rgba(0,0,0,.28);
+  max-width: calc(100% - 20px); white-space: nowrap;
+}
+.fs-rotate-hint button { border: 0; background: none; color: inherit; font-size: 17px; line-height: 1; cursor: pointer; padding: 0 2px; }
+
+/* ---------- (b) automatic landscape theater mode ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.pseudo-fs .player { --fs-chrome: 110px; }   /* compact captions + full-width transport in landscape */
+  body { padding-block: 6px 10px; }
+  .wrap { gap: 8px; }
+  html.embedded .wrap { padding: 4px 6px; gap: 6px; }
+  /* theater: fold the title header away entirely (the player shell names the part when
+     embedded) so the stage gets maximum vertical space */
+  header { display: none; }
+  html.embedded .player { border: 0; border-radius: 0; }
+  .player { --th-chrome: 118px; }   /* captions + transport reserve (header folded away) */
+  /* stage fills the available height, 16:9 preserved, centered — never taller than the viewport */
+  .stage { width: min(100%, calc((100dvh - var(--th-chrome)) * 16 / 9)); margin-inline: auto; }
+  /* compact, non-overlapping captions + transport so the stage stays large and unobstructed */
+  .captions { font-size: 13px; padding: 4px 10px; min-height: 0; line-height: 1.35; max-height: 3.4em; overflow-y: auto; }
+  .transport { padding: 6px 10px 8px; gap: 4px 8px; }
+  .play { width: 36px; height: 36px; font-size: 15px; }
+  .fsbtn { width: 34px; height: 34px; }
+  /* Pause & Predict card scales with the (smaller) stage via cqw, with px floors for readability */
+  .ov-question { padding: 6px; }
+  .qcard { width: 94cqw; max-height: calc(100% - 12px); padding: 2cqw 3cqw; gap: 1cqw; border-radius: 2.4cqw; }
+  .qcard .e { font-size: max(2.6cqw, 9px); }
+  .qcard .q { font-size: max(4.6cqw, 15px); }
+  .qcard .h, .qcard .qans { font-size: max(3.2cqw, 11px); }
+  .qbtns { gap: 1.4cqw; }
+  .qbtns .btn { font-size: max(3.8cqw, 12px); padding: 1.6cqw 2.4cqw; min-height: 34px; }
+  .qrow .btn { font-size: max(3.8cqw, 12px); padding: 1.6cqw 2.4cqw; min-height: 34px; }
+}
+
+/* ===== v5.13.0 (2026-12-27): "Dark Silicon CAD" design system + safe-zone + kinetic motion =====
+   Unifies the animated-lesson pattern scene with the interactive lab (lab-src/violation-markers.css
+   declares the same --ds-* tokens). Three concerns:
+   (1) DARK SILICON PALETTE — the pattern scene's layer fills used to be JS hex attributes
+       (M1 #2a6f97, M2 #bc4749, VIA #6a994e). CSS `fill`/`stroke` override those presentation
+       attributes, so the rules below re-skin every layer with the shared --ds-* tokens: cyan M1,
+       diagonally hatched coral M2, amber-gold VIA with a crosshair, crimson violation pills.
+       The hatch/crosshair SVG <pattern> defs are injected by the engine (buildSvg, v5.13.0).
+   (2) TOP SAFE-ZONE — headline/subtitle overlays are HTML and never move with the camera, so a
+       zoomed camera used to push the chip border up into the title band (the "Our chip: five
+       shapes, eight rules" overlap). The engine clamps every pattern camera so the chip border and
+       shapes stay below the safe band (--ds-safe-top) AND toggles .cam-zoomed on the stage; the
+       rules below auto-compact titles when zoomed so they fit inside the band. check_lesson.py
+       §3b asserts zero headline/subtitle-vs-figure intersection across keyframes.
+   (3) KINETIC MOTION — GPU-only CSS transforms/opacity (prefers-reduced-motion safe): spring-pop
+       violation pills, draw-in dimension arrows (stroke-dashoffset) and a Collect scanline sweep.
+       The engine drives the SVG-side draw-in via the measurement alpha; the CSS handles the rest. */
+
+/* ---- (1) Dark Silicon palette for the pattern scene ---- */
+.stage.scene-pattern { background: var(--ds-board); }
+.pt-chip { fill: color-mix(in srgb, var(--ds-board) 88%, transparent); stroke: var(--ds-grid-strong); stroke-width: 3; }
+.pt-grid line { stroke: var(--ds-grid); stroke-width: 1; opacity: .8; }
+.pt-shape rect { stroke-width: 2; }
+.pt-layer[data-layer="M1"] .pt-shape rect { fill: var(--ds-m1-soft); stroke: var(--ds-m1); }
+.pt-layer[data-layer="M1"] .pt-shape text { fill: var(--ds-m1); stroke: none; paint-order: normal; }
+.pt-layer[data-layer="M2"] .pt-shape rect { fill: url(#pt-hatch-m2); stroke: var(--ds-m2); }
+.pt-layer[data-layer="M2"] .pt-shape text { fill: var(--ds-m2); stroke: none; paint-order: normal; }
+.pt-layer[data-layer="VIA"] .pt-shape rect { fill: url(#pt-cross-via); stroke: var(--ds-via); }
+.pt-layer[data-layer="VIA"] .pt-shape text { fill: var(--ds-via); stroke: none; paint-order: normal; }
+/* hatch + crosshair pattern swatches (the <pattern> defs carry these classes) */
+.pt-hatch-bg { fill: var(--ds-m2-soft); }
+.pt-hatch-line { stroke: var(--ds-m2); stroke-width: 2.4; }
+.pt-via-bg { fill: var(--ds-via-soft); }
+.pt-via-cross { stroke: var(--ds-via); stroke-width: 1.6; }
+.pt-shape.hl rect { stroke: var(--ink); stroke-width: 4; fill-opacity: 1; }
+.pt-shape rect.bad { stroke: var(--ds-violation); stroke-width: 4; }
+/* crimson violation pills (W.M1, S.M1, E.VIA_M2) */
+.pt-marker .pt-badge rect { fill: var(--ds-violation); stroke: var(--ds-violation); }
+.pt-marker .pt-badge text { fill: var(--ds-violation-ink); font-weight: 700; }
+.pt-mpole { stroke: var(--ds-violation); }
+.pt-badge.no rect { stroke: var(--ds-violation); fill: color-mix(in srgb, var(--ds-violation) 12%, var(--surface)); }
+.pt-badge.no text { fill: var(--ds-violation); }
+.pt-react.bad { stroke: var(--ds-violation); }
+.pt-react.badfill { fill: var(--ds-violation); }
+/* dimension arrows / measurement ink follow the board ink for contrast on both themes */
+.pt-marrow { stroke: var(--ds-board-ink); }
+.pt-mhead { fill: var(--ds-board-ink); }
+.pt-mval { fill: var(--ds-board-ink); stroke: var(--ds-board); }
+.pt-note { fill: var(--muted); stroke: var(--ds-board); }
+.pt-medge { stroke: var(--ds-via); }
+
+/* ---- (2) top safe-zone: auto-compact titles when the camera is zoomed ----
+   The storyboard may set an inline font-size on .hl (o.size); inline beats a class rule, so the
+   compact rules use !important to actually shrink the title into the reserved band when zoomed.
+   transform-origin: top left lets the engine's auto-fit scale() shrink an over-tall headline
+   toward its anchor without moving it (v5.13.0). */
+.ov-headline { transform-origin: top left; }
+.stage.cam-zoomed .ov-headline .hl { font-size: 2.7cqw !important; max-width: 46cqw; }
+.stage.cam-zoomed .ov-headline .sub { font-size: 1.7cqw !important; margin-top: .3cqw; }
+/* a subtle board frame line under the safe band while zoomed, so the reserved band reads as intentional */
+.stage.cam-zoomed::before {
+  content: ""; position: absolute; left: 0; right: 0; top: var(--ds-safe-top); height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ds-grid-strong), transparent); opacity: .5; pointer-events: none;
+}
+
+/* ---- (3) kinetic micro-animations (GPU-only; reduced-motion safe) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* spring-pop violation pills: the engine scales the group on reveal; CSS adds a soft overshoot shadow */
+  .pt-marker .pt-badge rect { filter: drop-shadow(0 2px 4px rgba(220, 38, 38, .35)); }
+  /* draw-in dimension arrows: the engine's mline helper sets stroke-dasharray/-dashoffset as
+     attributes driven by the measurement alpha — do NOT set stroke-dasharray here in CSS, it would
+     override those attributes (CSS beats presentation attributes) and kill the draw-in. */
+  /* 3D lift: highlighted / focused shapes lift off the board with a cast shadow;
+     unfocused layers dim (the engine already dims to 0.22 via layer opacity). */
+  .stage.scene-pattern { perspective: 900px; }
+  .pt-shape { transition: filter .18s ease; }
+  .pt-shape.hl { filter: drop-shadow(0 6px 10px rgba(2, 8, 20, .45)); }
+  .pt-layer { transition: opacity .18s ease; }
+}
+
+/* ---- v5.14.0 "match" scene (LVS device matching) ----
+   Two columns of device cards (schematic left, layout right) on the drafting-paper board, curved
+   binding arrows between bound pairs, ✓/✗ verdict badges stamped at each arrow's midpoint, and a
+   matched/mismatches counter widget. Type badges: nmos = cyan (--ds-m1), pmos = coral (--ds-m2) —
+   the same --ds-* tokens as the pattern scene, so Light/Dark themes follow automatically. */
+.stage.scene-match { background: var(--ds-board); }
+.lm-colhead { font-family: var(--mono); font-size: 15px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; fill: var(--muted); text-anchor: middle; }
+.lm-cardbody { fill: var(--surface); stroke: var(--ds-grid-strong); stroke-width: 1.5; }
+.lm-card.lm-clickable { cursor: pointer; }
+.lm-card.lm-clickable:hover .lm-cardbody { stroke: var(--ink); }
+.lm-card:focus-visible { outline: none; }
+.lm-card:focus-visible .lm-cardbody { stroke: var(--ink); stroke-width: 3; }
+.lm-cardid { font-family: var(--mono); font-size: 19px; font-weight: 700; fill: var(--ink); }
+.lm-pins { font-family: var(--mono); font-size: 12.5px; fill: var(--muted); }
+/* type badges: nmos cyan, pmos coral (the shared --ds-* tokens) */
+.lm-typebadge rect { stroke-width: 1.5; }
+.lm-typebadge text { font-family: var(--mono); font-size: 12px; font-weight: 700; text-anchor: middle; }
+.lm-type-nmos rect { fill: var(--ds-m1-soft); stroke: var(--ds-m1); }
+.lm-type-nmos text { fill: var(--ds-m1); }
+.lm-type-pmos rect { fill: var(--ds-m2-soft); stroke: var(--ds-m2); }
+.lm-type-pmos text { fill: var(--ds-m2); }
+/* binding arrows: neutral copper, green when the pair matches, crimson when it mismatches */
+.lm-arrowline { fill: none; stroke: var(--copper); stroke-width: 2.5; stroke-dasharray: 7 5; opacity: .8; }
+.lm-arrow.hl .lm-arrowline { stroke: var(--ink); stroke-width: 4; opacity: 1; }
+.lm-arrow.lm-ok .lm-arrowline { stroke: var(--g1); stroke-dasharray: none; opacity: 1; }
+.lm-arrow.lm-bad .lm-arrowline { stroke: var(--ds-violation); stroke-width: 3.5; stroke-dasharray: none; opacity: 1; }
+/* card verdict rings: green = match revealed, red = mismatch revealed */
+.lm-card.lm-ok .lm-cardbody { stroke: var(--g1); stroke-width: 3; }
+.lm-card.lm-bad .lm-cardbody { stroke: var(--ds-violation); stroke-width: 3.5; }
+.lm-card.hl .lm-cardbody { stroke: var(--ink); stroke-width: 3.5; }
+.lm-card rect.bad { stroke: var(--ds-violation); stroke-width: 4; }
+/* verdict badges stamped at the arrow midpoint */
+.lm-verdict rect { stroke-width: 1.5; }
+.lm-verdict text { font-family: var(--body); font-size: 15px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.lm-verdict.ok rect { fill: color-mix(in srgb, var(--g1) 16%, var(--surface)); stroke: var(--g1); }
+.lm-verdict.ok text { fill: var(--g1); }
+.lm-verdict.no rect { fill: var(--ds-violation); stroke: var(--ds-violation); }
+.lm-verdict.no text { fill: var(--ds-violation-ink); }
+.lm-vsub { font-family: var(--mono); font-size: 11px; font-weight: 500; fill: var(--ds-violation); text-anchor: middle; paint-order: stroke; stroke: var(--ds-board); stroke-width: 3px; }
+/* reaction rings (v5.7 adaptive question micro-animations) */
+.lm-react { fill: none; stroke-width: 5; }
+.lm-react.ok { stroke: var(--g1); }
+.lm-react.bad { stroke: var(--ds-violation); }
+/* the matched/mismatches counter: two mini-counters side by side */
+.lm-countrow { display: flex; gap: 1.2cqw; align-items: stretch; }
+.lm-metric { min-width: 0; }
+.lm-metric .v { font-size: 4.6cqw; }
+.lm-metric .lm-vx { color: var(--muted); }
+.counter.bad .lm-vx { color: var(--cut); }
+.counter.good .lm-vm { color: var(--g1); }
+
+/* kinetic micro-animations for the match scene (GPU-only; reduced-motion safe) */
+@media (prefers-reduced-motion: no-preference) {
+  .lm-verdict rect { filter: drop-shadow(0 2px 4px rgba(2, 8, 20, .3)); }
+  .lm-card { transition: filter .18s ease; }
+  .lm-card.hl { filter: drop-shadow(0 4px 8px rgba(2, 8, 20, .35)); }
+}
+
+
+</style>
+</head>
+<body>
+<div id="lesson-root"></div>
+<audio id="lesson-audio" preload="metadata" src="lesson-fr.m4a"></audio>
+<script src="../lesson-engine.js"></script>
+<script>
+LessonEngine.mount({"sb": {"scene": "match", "pageTitle": {"en": "Lab 07 · Part 5: What the verdict never checks", "fr": "Labo 07 · Partie 5 : Ce que le verdict ne vérifie jamais", "zh": "实验 07 · 第 5 部分：判定从不检查什么"}, "eyebrow": {"en": "learn_lvs · Lab 07 device match · animated lesson", "fr": "learn_lvs · Labo 07 correspondance des dispositifs · leçon animée", "zh": "learn_lvs · 实验 07 器件匹配 · 动画课程"}, "title": {"en": "What the verdict never checks", "fr": "Ce que le verdict ne vérifie jamais", "zh": "判定从不检查什么"}, "lede": {"en": "Part 4 asked what happens to a device with no entry — now the tool answers. Watch the unbound cards stay out of both lists, predict the counters and the empty-table outcome before they are revealed, and see the one thing our verdict never checks.", "fr": "La partie 4 demandait ce que devient un dispositif sans entrée — maintenant l'outil répond. Regardez les cartes non liées rester hors des deux listes, prédisez les compteurs et le cas de la table vide avant leur révélation, et découvrez la seule chose que notre verdict ne vérifie jamais.", "zh": "第 4 部分问过没有条目的器件会怎样——现在工具给出答案。观看未绑定的卡片始终留在两个列表之外，在计数器和空表结果揭晓之前预测它们，并看看我们的判定从不检查的那一件事。"}, "anchors": {"unbound26": {"slide": 26, "en": "unbound", "fr": "liés", "zh": "未绑定"}, "q0": {"slide": 26, "en": "result", "fr": "résultat", "zh": "出现", "edge": "end"}, "stays": {"slide": 27, "en": "stays", "fr": "reste", "zh": "保持"}, "asIf": {"slide": 27, "en": "Exactly", "fr": "Exactement", "zh": "就像"}, "worse": {"slide": 28, "en": "worse", "fr": "pire", "zh": "更糟"}, "refs": {"slide": 28, "en": "references", "fr": "référence", "zh": "引用"}, "q1": {"slide": 29, "en": "empty", "fr": "vide", "zh": "怎样", "edge": "end"}, "zeroPairs": {"slide": 29, "en": "zero", "fr": "zéro", "zh": "零"}, "zeroCount": {"slide": 29, "en": "zero#2", "fr": "zéro#2", "zh": "0"}, "valid": {"slide": 29, "en": "valid", "fr": "valide", "zh": "有效"}, "remember": {"slide": 30, "en": "remember", "fr": "Retenons", "zh": "记住"}, "match30": {"slide": 30, "en": "match", "fr": "correspondance", "zh": "匹配"}, "unbound30": {"slide": 30, "en": "Unbound", "fr": "liés", "zh": "未绑定"}, "dangling30": {"slide": 30, "en": "dangling", "fr": "pendante", "zh": "悬空"}, "fixed30": {"slide": 30, "en": "fixed", "fr": "fixe", "zh": "固定"}, "flip31": {"slide": 31, "en": "flipping", "fr": "inverser", "zh": "翻转"}, "pins32": {"slide": 32, "en": "pins", "fr": "broches", "zh": "引脚"}, "lab8": {"slide": 33, "en": "eight", "fr": "huit", "zh": "08"}}, "initial": {"camera": "full", "bind": 1, "verdicts": 0, "hl": [], "dim": 1}, "timeline": [{"at": "@unbound26", "hl": ["X2", "mn2"]}, {"at": "@q0", "dim": 0.25}, {"at": "@q0+2.9", "dim": 1}, {"at": "@stays", "verdicts": "all", "hl": []}, {"at": "@asIf", "hl": ["X2", "mn2"]}, {"at": "@worse", "hl": []}, {"at": "@q1", "dim": 0.25}, {"at": "@q1+2.9", "dim": 1}, {"at": "@remember", "dim": 0.12}, {"at": "slide:31", "dim": 1}, {"at": "slide:33:end", "dim": 0.25}], "show": [{"show": "counter", "from": "@stays", "to": "end"}], "widgets": {"counter": {"x": 64, "y": 3}}, "overlays": [{"from": "start", "to": "slide:27", "x": 3, "y": 4, "type": "headline", "text": {"en": "**Ignored**", "fr": "**Ignoré**", "zh": "**忽略**"}}, {"from": "slide:27", "to": "slide:28", "x": 3, "y": 4, "type": "headline", "text": {"en": "The counters do not **move**", "fr": "Les compteurs ne **bougent** pas", "zh": "计数器不**动**"}}, {"from": "slide:28", "to": "slide:29", "x": 3, "y": 4, "type": "headline", "text": {"en": "A **dangling** reference", "fr": "Une référence **pendante**", "zh": "**悬空**引用"}}, {"from": "@refs", "to": "slide:29", "x": 36, "y": 62, "width": 27, "type": "tag", "text": {"en": "binding references unknown layout device 'X9'", "fr": "la liaison référence un dispositif du layout inconnu 'X9'", "zh": "绑定引用了未知的版图器件 'X9'"}}, {"from": "slide:29", "to": "slide:30", "x": 3, "y": 4, "type": "headline", "text": {"en": "An **empty** table", "fr": "Une table **vide**", "zh": "**空**表"}}, {"from": "@zeroPairs", "to": "slide:30", "x": 36, "y": 62, "width": 27, "type": "tags", "items": [{"text": {"en": "0 matched · 0 mismatches", "fr": "0 correspondance · 0 désaccord", "zh": "0 对匹配 · 0 个不匹配"}, "at": "@zeroCount"}, {"text": {"en": "valid, not an error", "fr": "valide, pas une erreur", "zh": "有效，不是错误"}, "at": "@valid"}]}, {"from": "slide:30", "to": "slide:31", "x": 3, "y": 4, "type": "headline", "text": {"en": "**Remember**", "fr": "**Retenons**", "zh": "**记住**"}}, {"from": "@remember", "to": "slide:31", "x": 30, "y": 22, "type": "vocab", "items": [{"k": {"en": "Match", "fr": "Correspondance", "zh": "匹配"}, "text": {"en": "binding plus equal type", "fr": "liaison plus type égal", "zh": "绑定加类型相同"}, "at": "@match30"}, {"k": {"en": "Unbound", "fr": "Non lié", "zh": "未绑定"}, "text": {"en": "ignored", "fr": "ignoré", "zh": "被忽略"}, "at": "@unbound30"}, {"k": {"en": "Dangling", "fr": "Pendant", "zh": "悬空"}, "text": {"en": "clean error, up front", "fr": "erreur propre, dès le départ", "zh": "清晰的错误，提前停止"}, "at": "@dangling30"}, {"k": {"en": "Order", "fr": "Ordre", "zh": "顺序"}, "text": {"en": "code-point, fixed", "fr": "points de code, fixe", "zh": "码点顺序，固定"}, "at": "@fixed30"}]}, {"from": "slide:31", "to": "slide:32", "x": 3, "y": 4, "type": "headline", "text": {"en": "Your **turn**", "fr": "À vous de **jouer**", "zh": "轮到**你**了"}, "sub": {"en": "{click a layout card to flip its type live@flip31}", "fr": "{cliquez sur une carte du layout pour inverser son type@flip31}", "zh": "{点击版图卡片实时翻转其类型@flip31}"}}, {"from": "slide:32", "to": "slide:33", "x": 3, "y": 4, "type": "headline", "text": {"en": "Types **only**", "fr": "Les **types** seulement", "zh": "只看**类型**"}}, {"from": "@pins32", "to": "slide:33", "x": 3, "y": 89, "type": "tag", "text": {"en": "pins not checked", "fr": "broches non vérifiées", "zh": "不检查引脚"}}, {"from": "slide:33", "to": "end", "x": 3, "y": 4, "type": "headline", "text": {"en": "**Next**", "fr": "**Ensuite**", "zh": "**接下来**"}, "sub": {"en": "{Lab 08: pin connectivity after renaming@lab8}", "fr": "{Labo 08 : connectivité des broches après renommage@lab8}", "zh": "{实验 08：重命名后检查引脚连通性@lab8}"}}, {"from": "@q0+0.7", "to": "@q0+2.9", "type": "question", "q": 0}, {"from": "@q1+0.7", "to": "@q1+2.9", "type": "question", "q": 1}, {"from": "slide:33:end+0.3", "to": "end", "type": "question"}], "questions": [{"at": "@q0+0.7", "text": {"en": "An extra card sits unbound on each side, with no arrow. Before the verdicts appear, **predict both counters** — matched and mismatches.", "fr": "Une carte en trop reste non liée de chaque côté, sans flèche. Avant que les verdicts n'apparaissent, **prédisez les deux compteurs** — correspondances et désaccords.", "zh": "两侧各多出一张未绑定的卡片，没有箭头。在判定出现之前，**预测两个计数器**——匹配与不匹配。"}, "hint": {"en": "Only bound pairs get a verdict — follow the arrows and compare the two type badges each arrow joins.", "fr": "Seules les paires liées reçoivent un verdict — suivez les flèches et comparez les deux badges de type que chaque flèche relie.", "zh": "只有绑定的对才会得到判定——沿着箭头，比较每条箭头连接的两个类型徽章。"}, "options": [{"label": {"en": "3 matched · 0 mismatches", "fr": "3 correspondances · 0 désaccord", "zh": "3 对匹配 · 0 个不匹配"}, "reply": {"en": "No: a match needs a binding entry, and the unbound cards have none — type agreement alone is not a match. Watch the verdicts land.", "fr": "Non : une correspondance a besoin d'une entrée de liaison, et les cartes non liées n'en ont pas — l'accord de type seul ne suffit pas. Regardez les verdicts tomber.", "zh": "不对：匹配需要绑定条目，而未绑定的卡片没有条目——仅类型一致不算匹配。观看判定逐个落下。"}, "correct": false, "reaction": {"anim": {"kind": "shake", "target": "X2"}}}, {"label": {"en": "2 matched · 0 mismatches", "fr": "2 correspondances · 0 désaccord", "zh": "2 对匹配 · 0 个不匹配"}, "reply": {"en": "Right: only the two bound pairs are checked, and both agree on type. Watch the verdicts land and the counters stay.", "fr": "Exact : seules les deux paires liées sont vérifiées, et toutes deux sont d'accord sur le type. Regardez les verdicts tomber et les compteurs rester.", "zh": "正确：只有两对绑定会被检查，而且它们的类型都一致。观看判定落下，计数器保持不变。"}, "correct": true, "reaction": {"anim": {"kind": "pulse", "target": "X0"}}}, {"label": {"en": "2 matched · 1 mismatch", "fr": "2 correspondances · 1 désaccord", "zh": "2 对匹配 · 1 个不匹配"}, "reply": {"en": "No: an unbound device is neither matched nor a mismatch — it is ignored, so no counter moves for it.", "fr": "Non : un dispositif non lié n'est ni une correspondance ni un désaccord — il est ignoré, donc aucun compteur ne bouge pour lui.", "zh": "不对：未绑定的器件既不算匹配也不算不匹配——它会被忽略，所以不会让任何计数器变化。"}, "correct": false, "reaction": {"anim": {"kind": "shake", "target": "mn2"}}}]}, {"at": "@q1+0.7", "text": {"en": "The binding table is **empty** — zero entries, no arrows at all. Before the answer is spoken, **predict what the tool does**.", "fr": "La table de liaison est **vide** — zéro entrée, aucune flèche. Avant que la réponse ne soit dite, **prédisez ce que fait l'outil**.", "zh": "绑定表是**空的**——零个条目，没有任何箭头。在答案说出之前，**预测工具会做什么**。"}, "hint": {"en": "No entry is dangling here — nothing points nowhere. Think about what the tool iterates over.", "fr": "Aucune entrée n'est pendante ici — rien ne pointe nulle part. Pensez à ce sur quoi l'outil itère.", "zh": "这里没有悬空的条目——没有什么指向无处。想一想工具遍历的是什么。"}, "options": [{"label": {"en": "A clean error, like the dangling case", "fr": "Une erreur propre, comme le cas pendant", "zh": "像悬空情况一样的清晰错误"}, "reply": {"en": "No: no entry references a missing device, so there is nothing invalid to reject. The next sentences give the outcome.", "fr": "Non : aucune entrée ne référence un dispositif manquant, il n'y a donc rien d'invalide à rejeter. Les phrases suivantes donnent le résultat.", "zh": "不对：没有条目引用不存在的器件，因此没有需要拒绝的无效内容。接下来的句子会给出结果。"}, "correct": false, "reaction": {"anim": {"kind": "shake", "target": "X0"}}}, {"label": {"en": "0 matched · 0 mismatches — valid, no crash", "fr": "0 correspondance · 0 désaccord — valide, sans plantage", "zh": "0 对匹配 · 0 个不匹配——有效，不崩溃"}, "reply": {"en": "Right: zero bound pairs give zero verdicts, and an empty table is valid, not an error. Watch the tags appear.", "fr": "Exact : zéro paire liée donne zéro verdict, et une table vide est valide, pas une erreur. Regardez les étiquettes apparaître.", "zh": "正确：零对绑定给出零个判定，空表是有效的，不是错误。观看标签出现。"}, "correct": true, "reaction": {"anim": {"kind": "pulse", "target": "X0"}}}, {"label": {"en": "A raw crash — nothing to iterate over", "fr": "Un plantage brut — rien à itérer", "zh": "原始崩溃——没有可遍历的内容"}, "reply": {"en": "No: the tool handles the empty case cleanly — the next sentences say so explicitly.", "fr": "Non : l'outil gère le cas vide proprement — les phrases suivantes le disent explicitement.", "zh": "不对：工具会干净地处理空表情况——接下来的句子会明确说明。"}, "correct": false, "reaction": {"anim": {"kind": "shake", "target": "X1"}}}]}], "question": {"at": "slide:33:end+0.3", "text": {"en": "Our verdict looks at types only. What does it **never** check?", "fr": "Notre verdict ne regarde que les types. Que ne vérifie-t-il **jamais** ?", "zh": "我们的判定只看类型。它**从不**检查什么？"}, "hint": {"en": "Look at slide 32.", "fr": "Regardez la diapositive 32.", "zh": "回看第 32 页。"}, "options": [{"label": {"en": "The pins", "fr": "Les broches", "zh": "引脚"}, "reply": {"en": "Right: the pins. Two devices can match on type while their pins land on the wrong nets. **Lab eight checks pin connectivity after renaming.**", "fr": "Exact : les broches. Deux dispositifs peuvent correspondre par le type alors que leurs broches atterrissent sur les mauvais réseaux. **Le labo huit vérifie la connectivité des broches après renommage.**", "zh": "正确：引脚。两个器件可以在类型上匹配，而它们的引脚却落在错误的网络上。**实验 08 在重命名后检查引脚连通性。**"}, "correct": true, "reaction": {"anim": {"kind": "pulse", "target": "X0"}}}, {"label": {"en": "The types", "fr": "Les types", "zh": "类型"}, "reply": {"en": "No: types are exactly what we checked.", "fr": "Non : les types sont exactement ce que nous avons vérifié.", "zh": "不对：类型正是我们检查的内容。"}, "correct": false, "reaction": {"anim": {"kind": "shake", "target": "X1"}}}, {"label": {"en": "The names", "fr": "Les noms", "zh": "名字"}, "reply": {"en": "No: names come from the binding table of Lab six.", "fr": "Non : les noms viennent de la table de liaison du labo six.", "zh": "不对：名字来自实验 06 的绑定表。"}, "correct": false, "reaction": {"anim": {"kind": "shake", "target": "X1"}}}]}, "chapters": [{"at": "start", "title": {"en": "Ignored", "fr": "Ignoré", "zh": "忽略"}}, {"at": "slide:28", "title": {"en": "Clean errors", "fr": "Erreurs propres", "zh": "清晰的错误"}}, {"at": "slide:30", "title": {"en": "Remember", "fr": "Retenons", "zh": "记住"}}, {"at": "slide:33", "title": {"en": "Next", "fr": "Ensuite", "zh": "接下来"}}], "claims": [{"device": "mn1", "side": "schematic", "type": "nmos"}, {"device": "mp1", "side": "schematic", "type": "pmos"}, {"device": "mn2", "side": "schematic", "type": "nmos"}, {"device": "X0", "side": "layout", "type": "nmos"}, {"device": "X1", "side": "layout", "type": "pmos"}, {"device": "X2", "side": "layout", "type": "nmos"}, {"pair": "X0", "ok": true, "type": "nmos", "schematic": "mn1"}, {"pair": "X1", "ok": true, "type": "pmos", "schematic": "mp1"}, {"matched": 2, "mismatches": 0}], "pausing": {"between": 0.55, "scene": 0.9, "question": 1.3, "tail": 2.8}, "pauses": [{"after": "@q0", "sec": 3.0}, {"after": "@q1", "sec": 3.0}], "note": {"en": "Part 5 of 5 (slides 26-33). Data: build/lessons/part-5/data/unbound_device.json, emitted by examples/match_devices_check.py --json-dir (the unbound_device instance: the canonical inverter plus an unbound layout device X2 (nmos) and an unbound schematic device mn2 (nmos); binding X0->mn1, X1->mp1 only; golden identical to tiny_lvs — count=2, mismatchCount=0). The engine recomputes the match from schematic+layout+binding with the course core's matchDevices rule (code-point sort on the layout id) and verifies the file's match block both ways. The binding arrows carry over from Part 4 (bind: 1 from the start); the two unbound cards render with no arrow — the existing visual for 'ignored'. Two mid-part Pause & Predict checkpoints (standing UI requirements items 3-4), each a non-trivial pre-reveal prediction inside a synthesized 3.0 s silence with the scene dimmed to 0.25 for exactly the card window: q0 after slide 26 sentence 4 predicts both counter values before slide 27 reveals them (2 matched, 0 mismatches — the rule 'unbound = ignored' was just taught, but the values require reading the bound pairs' type badges and resisting the type-alone and unbound-as-mismatch misconceptions); q1 inside the pause after slide 29 sentence 16 ('What if the binding table is empty?') predicts the empty-table outcome before sentences 17-20 reveal it (0/0, valid, no crash — the dangling case just seen makes 'clean error' the tempting wrong answer). Curriculum gates: opens by answering Part 4's closing question (slide 26 sentence 1); the Lab 06 binding table and the Part 2 type rule are referenced only, never re-taught (zero overlap); the closing card delivers the Lab 08 Handoff hook (gate c) and no Lab 08+ concept (compare entries, matchedNets, lvsCompare/lvsEngine, benchmark metrics) appears anywhere (gate d). Localization routing: storyboard design, anchors (18, verified against all three transcripts with a findWords probe), checkpoint placement and debugging stayed in the Flash session; FR/ZH display strings reviewed by the lab-localizer subagent (55 FR + 55 ZH strings reviewed, 2 ZH corrections integrated: the S27 headline now matches the ZH transcript slide title, and the vocab item matches part 1's wording for the same EN source). Verification (measured on this build): check_lesson.py 0 errors, 0 warnings on the EN/FR/ZH silent drafts and on the three final pages (real voice, words=exact for en-US-AndrewMultilingualNeural / fr-FR-RemyMultilingualNeural / zh-CN-YunxiNeural at --rate=-4%; CJK anchors resolve exactly against edge-tts word boundaries); claims 9/9; the data file's match block recomputed all-equal both ways (6 entries); 3 checkpoints per language inside the synthesized silences (EN 16.1/63.4/148.6 s, FR 17.8/70.5/170.3 s, ZH 17.8/70.8/169.5 s); tools/test_site.py 290 checks, 0 failed (EN/FR/ZH 91 each plus 17 static, including every part-5 check in every language); viewport_audit.py 189 checks, 0 failed (portrait, landscape and desktop, both themes, all three languages; the v5.11.0 allow chain, landscape theater mode and pseudo-fullscreen relay are all green — the shell plumbing was already present, no patch needed).", "fr": "Partie 5 sur 5 (diapositives 26-33). Données : build/lessons/part-5/data/unbound_device.json, émis par examples/match_devices_check.py --json-dir (l'instance unbound_device : l'onduleur canonique plus un dispositif du layout non lié X2 (nmos) et un dispositif du schéma non lié mn2 (nmos) ; liaison X0->mn1, X1->mp1 seulement ; golden identique à tiny_lvs — count=2, mismatchCount=0). Le moteur recalcule la correspondance à partir de schematic+layout+binding avec la règle matchDevices du cœur du cours (tri par points de code sur l'id du layout) et vérifie le bloc match du fichier dans les deux sens. Les flèches de liaison sont reprises de la partie 4 (bind: 1 dès le début) ; les deux cartes non liées n'ont aucune flèche — le visuel existant pour « ignoré ». Deux points de contrôle Pause & Prédire en milieu de partie (exigences UI permanentes items 3-4), chacun une prédiction non triviale avant révélation dans un silence synthétisé de 3,0 s avec la scène assombrie à 0,25 exactement pendant la fenêtre de la carte : q0 après la phrase 4 de la diapositive 26 prédit les deux valeurs des compteurs avant que la diapositive 27 ne les révèle (2 correspondances, 0 désaccord — la règle « non lié = ignoré » vient d'être enseignée, mais les valeurs exigent de lire les badges de type des paires liées et de résister aux misconceptions « type seul » et « non lié = désaccord ») ; q1 dans la pause après la phrase 16 de la diapositive 29 (« Et si la table de liaison est vide ? ») prédit le résultat du cas vide avant que les phrases 17-20 ne le révèlent (0/0, valide, sans plantage — le cas pendant vient d'être vu, ce qui rend « erreur propre » la mauvaise réponse tentante). Barrières de curriculum : s'ouvre en répondant à la question de clôture de la partie 4 (phrase 1 de la diapositive 26) ; la table de liaison du labo 06 et la règle de type de la partie 2 sont seulement référencées, jamais ré-enseignées (zéro chevauchement) ; la carte de clôture délivre le crochet Handoff du labo 08 (porte c) et aucun concept de labo 08+ (entrées de comparaison, matchedNets, lvsCompare/lvsEngine, métriques de benchmark) n'apparaît nulle part (porte d). Routage de localisation : le design du storyboard, les ancres (18, vérifiées contre les trois transcriptions avec une sonde findWords), le placement des points de contrôle et le débogage sont restés dans la session Flash ; les chaînes d'affichage FR/ZH relues par le sous-agent lab-localizer (55 chaînes FR + 55 ZH relues, 2 corrections ZH intégrées : le titre ZH de la diapositive 27 reprend le titre de la transcription ZH, et l'item de vocabulaire reprend la formulation de la partie 1 pour la même source EN). Vérification (mesurée sur ce build) : check_lesson.py 0 erreur, 0 avertissement sur les brouillons silencieux EN/FR/ZH et sur les trois pages finales (voix réelle, words=exact pour en-US-AndrewMultilingualNeural / fr-FR-RemyMultilingualNeural / zh-CN-YunxiNeural à --rate=-4% ; les ancres CJK se résolvent exactement sur les frontières de mots d'edge-tts) ; claims 9/9 ; le bloc match du fichier de données recalculé identique dans les deux sens (6 entrées) ; 3 points de contrôle par langue à l'intérieur des silences synthétisés (EN 16.1/63.4/148.6 s, FR 17.8/70.5/170.3 s, ZH 17.8/70.8/169.5 s) ; tools/test_site.py 290 vérifications, 0 échec (EN/FR/ZH 91 chacune plus 17 statiques, y compris chaque vérification de la partie 5 dans chaque langue) ; viewport_audit.py 189 vérifications, 0 échec (portrait, paysage et desktop, les deux thèmes, les trois langues ; la chaîne allow de la v5.11.0, le mode théâtre en paysage et le relais pseudo-plein-écran sont tous verts — la plomberie du shell était déjà présente, aucun patch nécessaire).", "zh": "第 5 部分，共 5 部分（第 26-33 页）。数据：build/lessons/part-5/data/unbound_device.json，由 examples/match_devices_check.py --json-dir 生成（unbound_device 实例：规范反相器外加一个未绑定的版图器件 X2（nmos）和一个未绑定的原理图器件 mn2（nmos）；绑定仅 X0->mn1、X1->mp1；golden 与 tiny_lvs 相同——count=2、mismatchCount=0）。引擎根据 schematic+layout+binding，用课程核心的 matchDevices 规则（按版图 id 的码点排序）重新计算匹配，并双向验证文件中的 match 块。绑定箭头沿用第 4 部分（从一开始即 bind: 1）；两张未绑定卡片没有箭头——这正是“被忽略”的现有视觉表现。部分中段有两个“暂停并预测”检查点（UI 常设要求第 3-4 项），每个都是在合成的 3.0 秒静音中进行的非平凡揭晓前预测，场景恰好在卡片窗口内变暗到 0.25：第 26 页第 4 句之后的 q0 预测两个计数器的值，然后第 27 页揭晓（2 对匹配、0 个不匹配——“未绑定=被忽略”的规则刚教授过，但这些值需要读取绑定对的类型徽章，并抵制“仅看类型”和“未绑定算不匹配”两种误解）；第 29 页第 16 句（「如果绑定表是空的会怎样？」）之后的停顿中的 q1 预测空表结果，然后第 17-20 句揭晓（0/0、有效、不崩溃——刚讲过悬空情况，因此“清晰错误”是诱人的错误选项）。课程门禁：以回答第 4 部分的收尾问题开场（第 26 页第 1 句）；实验 06 的绑定表和第 2 部分的类型规则只被引用，从不重新教授（零重叠）；收尾卡片交付实验 08 的 Handoff 钩子（门禁 c），任何地方都不出现实验 08+ 的概念（比较条目、matchedNets、lvsCompare/lvsEngine、基准指标）（门禁 d）。本地化路由：storyboard 设计、锚点（18 个，已用 findWords 探针对照三份转录稿验证）、检查点放置和调试都留在 Flash 会话中；FR/ZH 显示字符串由 lab-localizer 子代理审阅（审阅 55 条 FR + 55 条 ZH 字符串，集成 2 处 ZH 修正：第 27 页标题改为匹配 ZH 转录稿的幻灯片标题，词汇条目改为匹配第 1 部分对同一 EN 原文的措辞）。 验证（在本次构建上实测）：check_lesson.py 在 EN/FR/ZH 静音草稿和三个最终页面上均为 0 错误、0 警告（真实语音，words=exact，en-US-AndrewMultilingualNeural / fr-FR-RemyMultilingualNeural / zh-CN-YunxiNeural，--rate=-4%；CJK 锚点能精确对齐 edge-tts 的词边界）；claims 9/9；数据文件中的 match 块双向重算完全一致（6 个条目）；每种语言在合成静音内有 3 个检查点（EN 16.1/63.4/148.6 s，FR 17.8/70.5/170.3 s，ZH 17.8/70.8/169.5 s）；tools/test_site.py 290 项检查，0 失败（EN/FR/ZH 各 91 项，另加 17 项静态检查，包含每种语言下第 5 部分的所有检查）；viewport_audit.py 189 项检查，0 失败（竖屏、横屏和桌面，两种主题，全部三种语言；v5.11.0 的 allow 链、横屏剧场模式和伪全屏中继全部通过——shell 的管线此前已就绪，无需打补丁）。"}, "match": {"schematic": {"devices": [{"id": "mn1", "type": "nmos", "pins": {"G": "a", "D": "y", "S": "vss"}}, {"id": "mp1", "type": "pmos", "pins": {"G": "a", "D": "y", "S": "vdd"}}, {"id": "mn2", "type": "nmos", "pins": {"G": "a", "D": "y", "S": "vss"}}]}, "layout": {"devices": [{"id": "X0", "type": "nmos", "pins": {"G": "net_a", "D": "net_y", "S": "net_vss"}}, {"id": "X1", "type": "pmos", "pins": {"G": "net_a", "D": "net_y", "S": "net_vdd"}}, {"id": "X2", "type": "nmos", "pins": {"G": "net_a", "D": "net_y", "S": "net_vss"}}]}, "binding": {"devices": {"X0": "mn1", "X1": "mp1"}}, "match": {"matched": [{"layout": "X0", "schematic": "mn1", "type": "nmos", "ok": true}, {"layout": "X1", "schematic": "mp1", "type": "pmos", "ok": true}], "mismatches": [], "count": 2, "mismatchCount": 0}}}, "timing": {"lang": "fr", "slides": [26, 33], "source": "edge-tts", "voice": "fr-FR-RemyMultilingualNeural", "rate": "-4%", "words": "exact", "duration": 173.756, "sentences": [{"slide": 26, "text": "Rien : un dispositif sans entrée est simplement ignoré.", "start": 0.102, "end": 3.279, "pause_after": 0.55, "words": [{"w": "Rien", "t": 0.102}, {"w": "un", "t": 0.766}, {"w": "dispositif", "t": 0.857}, {"w": "sans", "t": 1.586}, {"w": "entrée", "t": 1.769}, {"w": "est", "t": 2.172}, {"w": "simplement", "t": 2.251}, {"w": "ignoré", "t": 2.745}]}, {"slide": 26, "text": "Il n'est ni une correspondance, ni un désaccord.", "start": 4.828, "end": 7.497, "pause_after": 0.55, "words": [{"w": "Il", "t": 4.828}, {"w": "n'est", "t": 5.036}, {"w": "ni", "t": 5.141}, {"w": "une", "t": 5.284}, {"w": "correspondance", "t": 5.427}, {"w": "ni", "t": 6.521}, {"w": "un", "t": 6.69}, {"w": "désaccord", "t": 6.755}]}, {"slide": 26, "text": "Un dispositif du layout en trop et un dispositif du schéma en trop peuvent rester non liés.", "start": 9.05, "end": 13.594, "pause_after": 0.55, "words": [{"w": "Un", "t": 9.05}, {"w": "dispositif", "t": 9.193}, {"w": "du", "t": 9.857}, {"w": "layout", "t": 9.988}, {"w": "en", "t": 10.274}, {"w": "trop", "t": 10.391}, {"w": "et", "t": 10.678}, {"w": "un", "t": 10.795}, {"w": "dispositif", "t": 10.86}, {"w": "du", "t": 11.589}, {"w": "schéma", "t": 11.732}, {"w": "en", "t": 12.097}, {"w": "trop", "t": 12.188}, {"w": "peuvent", "t": 12.422}, {"w": "rester", "t": 12.683}, {"w": "non", "t": 13.021}, {"w": "liés", "t": 13.191}]}, {"slide": 26, "text": "Ils n'apparaissent nulle part dans le résultat.", "start": 15.144, "end": 17.136, "pause_after": 3.0, "words": [{"w": "Ils", "t": 15.144}, {"w": "n'apparaissent", "t": 15.326}, {"w": "nulle", "t": 15.795}, {"w": "part", "t": 16.003}, {"w": "dans", "t": 16.29}, {"w": "le", "t": 16.42}, {"w": "résultat", "t": 16.524}]}, {"slide": 27, "text": "Le count reste à deux.", "start": 21.168, "end": 22.392, "pause_after": 0.55, "words": [{"w": "Le", "t": 21.168}, {"w": "count", "t": 21.389}, {"w": "reste", "t": 21.728}, {"w": "à", "t": 22.04}, {"w": "deux", "t": 22.106}]}, {"slide": 27, "text": "Le nombre de désaccords reste à zéro.", "start": 23.95, "end": 25.929, "pause_after": 0.55, "words": [{"w": "Le", "t": 23.95}, {"w": "nombre", "t": 24.132}, {"w": "de", "t": 24.458}, {"w": "désaccords", "t": 24.588}, {"w": "reste", "t": 25.135}, {"w": "à", "t": 25.434}, {"w": "zéro", "t": 25.5}]}, {"slide": 27, "text": "Exactement comme si les dispositifs en trop n'étaient pas là.", "start": 27.5, "end": 30.443, "pause_after": 1.4500000000000002, "words": [{"w": "Exactement", "t": 27.5}, {"w": "comme", "t": 28.177}, {"w": "si", "t": 28.425}, {"w": "les", "t": 28.594}, {"w": "dispositifs", "t": 28.685}, {"w": "en", "t": 29.44}, {"w": "trop", "t": 29.531}, {"w": "n'étaient", "t": 29.766}, {"w": "pas", "t": 30.039}, {"w": "là", "t": 30.182}]}, {"slide": 28, "text": "Maintenant, un cas pire.", "start": 32.91, "end": 34.447, "pause_after": 0.55, "words": [{"w": "Maintenant", "t": 32.91}, {"w": "un", "t": 33.782}, {"w": "cas", "t": 33.861}, {"w": "pire", "t": 34.03}]}, {"slide": 28, "text": "La liaison nomme un dispositif qui n'existe pas.", "start": 36.004, "end": 38.543, "pause_after": 0.55, "words": [{"w": "La", "t": 36.004}, {"w": "liaison", "t": 36.225}, {"w": "nomme", "t": 36.59}, {"w": "un", "t": 36.811}, {"w": "dispositif", "t": 36.877}, {"w": "qui", "t": 37.632}, {"w": "n'existe", "t": 37.788}, {"w": "pas", "t": 38.27}]}, {"slide": 28, "text": "Elle dit que X9 est lié à mp1, mais le layout n'a pas de dispositif X9.", "start": 40.106, "end": 44.676, "pause_after": 0.55, "words": [{"w": "Elle", "t": 40.106}, {"w": "dit", "t": 40.327}, {"w": "que", "t": 40.484}, {"w": "X9", "t": 40.653}, {"w": "est", "t": 41.109}, {"w": "lié", "t": 41.174}, {"w": "à", "t": 41.408}, {"w": "mp1", "t": 41.486}, {"w": "mais", "t": 42.32}, {"w": "le", "t": 42.45}, {"w": "layout", "t": 42.541}, {"w": "n'a", "t": 42.827}, {"w": "pas", "t": 42.971}, {"w": "de", "t": 43.14}, {"w": "dispositif", "t": 43.257}, {"w": "X9", "t": 43.986}]}, {"slide": 28, "text": "L'outil s'arrête avant qu'aucun verdict ne soit produit.", "start": 46.248, "end": 48.93, "pause_after": 0.55, "words": [{"w": "L'outil", "t": 46.248}, {"w": "s'arrête", "t": 46.691}, {"w": "avant", "t": 47.055}, {"w": "qu'aucun", "t": 47.264}, {"w": "verdict", "t": 47.615}, {"w": "ne", "t": 48.136}, {"w": "soit", "t": 48.279}, {"w": "produit", "t": 48.475}]}, {"slide": 28, "text": "L'erreur est propre, et elle nomme le coupable.", "start": 50.494, "end": 52.955, "pause_after": 0.55, "words": [{"w": "L'erreur", "t": 50.494}, {"w": "est", "t": 50.937}, {"w": "propre", "t": 51.015}, {"w": "et", "t": 51.796}, {"w": "elle", "t": 51.874}, {"w": "nomme", "t": 52.005}, {"w": "le", "t": 52.226}, {"w": "coupable", "t": 52.33}]}, {"slide": 28, "text": "Elle dit que la liaison référence un dispositif du layout inconnu X9.", "start": 54.524, "end": 58.391, "pause_after": 0.55, "words": [{"w": "Elle", "t": 54.524}, {"w": "dit", "t": 54.732}, {"w": "que", "t": 54.889}, {"w": "la", "t": 55.019}, {"w": "liaison", "t": 55.11}, {"w": "référence", "t": 55.475}, {"w": "un", "t": 56.087}, {"w": "dispositif", "t": 56.165}, {"w": "du", "t": 56.881}, {"w": "layout", "t": 57.011}, {"w": "inconnu", "t": 57.272}, {"w": "X9", "t": 57.688}]}, {"slide": 28, "text": "Aucun résultat partiel n'apparaît.", "start": 59.946, "end": 61.795, "pause_after": 0.55, "words": [{"w": "Aucun", "t": 59.946}, {"w": "résultat", "t": 60.311}, {"w": "partiel", "t": 60.805}, {"w": "n'apparaît", "t": 61.235}]}, {"slide": 28, "text": "Une erreur claire vaut mieux qu'un plantage brut.", "start": 63.352, "end": 65.644, "pause_after": 1.4500000000000002, "words": [{"w": "Une", "t": 63.352}, {"w": "erreur", "t": 63.586}, {"w": "claire", "t": 63.847}, {"w": "vaut", "t": 64.133}, {"w": "mieux", "t": 64.29}, {"w": "qu'un", "t": 64.524}, {"w": "plantage", "t": 64.706}, {"w": "brut", "t": 65.149}]}, {"slide": 29, "text": "Et si la table de liaison est vide ?", "start": 68.114, "end": 69.82, "pause_after": 3.0, "words": [{"w": "Et", "t": 68.114}, {"w": "si", "t": 68.27}, {"w": "la", "t": 68.427}, {"w": "table", "t": 68.557}, {"w": "de", "t": 68.869}, {"w": "liaison", "t": 68.973}, {"w": "est", "t": 69.338}, {"w": "vide", "t": 69.429}]}, {"slide": 29, "text": "Zéro paire liée donne zéro verdict.", "start": 73.826, "end": 75.883, "pause_after": 0.55, "words": [{"w": "Zéro", "t": 73.826}, {"w": "paire", "t": 74.217}, {"w": "liée", "t": 74.464}, {"w": "donne", "t": 74.685}, {"w": "zéro", "t": 74.92}, {"w": "verdict", "t": 75.219}]}, {"slide": 29, "text": "Le count vaut zéro, et le nombre de désaccords vaut zéro.", "start": 77.448, "end": 80.521, "pause_after": 0.55, "words": [{"w": "Le", "t": 77.448}, {"w": "count", "t": 77.669}, {"w": "vaut", "t": 77.995}, {"w": "zéro", "t": 78.125}, {"w": "et", "t": 78.867}, {"w": "le", "t": 78.919}, {"w": "nombre", "t": 79.024}, {"w": "de", "t": 79.349}, {"w": "désaccords", "t": 79.466}, {"w": "vaut", "t": 79.974}, {"w": "zéro", "t": 80.104}]}, {"slide": 29, "text": "Pas de paires, pas de verdicts, pas de plantage.", "start": 82.078, "end": 85.086, "pause_after": 0.55, "words": [{"w": "Pas", "t": 82.078}, {"w": "de", "t": 82.247}, {"w": "paires", "t": 82.391}, {"w": "pas", "t": 83.094}, {"w": "de", "t": 83.237}, {"w": "verdicts", "t": 83.341}, {"w": "pas", "t": 84.201}, {"w": "de", "t": 84.344}, {"w": "plantage", "t": 84.435}]}, {"slide": 29, "text": "Une table vide est valide, pas une erreur.", "start": 86.636, "end": 89.097, "pause_after": 1.4500000000000002, "words": [{"w": "Une", "t": 86.636}, {"w": "table", "t": 86.87}, {"w": "vide", "t": 87.183}, {"w": "est", "t": 87.417}, {"w": "valide", "t": 87.482}, {"w": "pas", "t": 88.251}, {"w": "une", "t": 88.407}, {"w": "erreur", "t": 88.602}]}, {"slide": 30, "text": "Retenons les idées clés.", "start": 91.566, "end": 92.842, "pause_after": 0.55, "words": [{"w": "Retenons", "t": 91.566}, {"w": "les", "t": 92.048}, {"w": "idées", "t": 92.178}, {"w": "clés", "t": 92.465}]}, {"slide": 30, "text": "Une correspondance a besoin de la liaison et d'un type égal.", "start": 94.396, "end": 97.495, "pause_after": 0.55, "words": [{"w": "Une", "t": 94.396}, {"w": "correspondance", "t": 94.63}, {"w": "a", "t": 95.399}, {"w": "besoin", "t": 95.477}, {"w": "de", "t": 95.854}, {"w": "la", "t": 95.959}, {"w": "liaison", "t": 96.05}, {"w": "et", "t": 96.492}, {"w": "d'un", "t": 96.597}, {"w": "type", "t": 96.766}, {"w": "égal", "t": 97.0}]}, {"slide": 30, "text": "Les dispositifs non liés sont ignorés.", "start": 99.05, "end": 101.159, "pause_after": 0.55, "words": [{"w": "Les", "t": 99.05}, {"w": "dispositifs", "t": 99.232}, {"w": "non", "t": 99.975}, {"w": "liés", "t": 100.144}, {"w": "sont", "t": 100.417}, {"w": "ignorés", "t": 100.574}]}, {"slide": 30, "text": "Une référence pendante arrête l'exécution avec une erreur propre.", "start": 102.72, "end": 106.014, "pause_after": 0.55, "words": [{"w": "Une", "t": 102.72}, {"w": "référence", "t": 102.915}, {"w": "pendante", "t": 103.501}, {"w": "arrête", "t": 103.905}, {"w": "l'exécution", "t": 104.178}, {"w": "avec", "t": 104.843}, {"w": "une", "t": 105.103}, {"w": "erreur", "t": 105.233}, {"w": "propre", "t": 105.48}]}, {"slide": 30, "text": "Et l'ordre de traitement est fixe : l'ordre des points de code.", "start": 107.59, "end": 110.676, "pause_after": 1.4500000000000002, "words": [{"w": "Et", "t": 107.59}, {"w": "l'ordre", "t": 107.746}, {"w": "de", "t": 108.085}, {"w": "traitement", "t": 108.215}, {"w": "est", "t": 108.619}, {"w": "fixe", "t": 108.71}, {"w": "l'ordre", "t": 109.439}, {"w": "des", "t": 109.778}, {"w": "points", "t": 109.908}, {"w": "de", "t": 110.103}, {"w": "code", "t": 110.233}]}, {"slide": 31, "text": "Dans le laboratoire du navigateur, lancez la correspondance sur notre onduleur.", "start": 113.144, "end": 117.48, "pause_after": 0.55, "words": [{"w": "Dans", "t": 113.144}, {"w": "le", "t": 113.365}, {"w": "laboratoire", "t": 113.457}, {"w": "du", "t": 114.029}, {"w": "navigateur", "t": 114.134}, {"w": "lancez", "t": 115.227}, {"w": "la", "t": 115.553}, {"w": "correspondance", "t": 115.657}, {"w": "sur", "t": 116.412}, {"w": "notre", "t": 116.582}, {"w": "onduleur", "t": 116.855}]}, {"slide": 31, "text": "Vous devriez voir deux paires correspondantes et zéro désaccord.", "start": 119.046, "end": 122.054, "pause_after": 0.55, "words": [{"w": "Vous", "t": 119.046}, {"w": "devriez", "t": 119.241}, {"w": "voir", "t": 119.593}, {"w": "deux", "t": 119.853}, {"w": "paires", "t": 120.023}, {"w": "correspondantes", "t": 120.231}, {"w": "et", "t": 120.947}, {"w": "zéro", "t": 121.012}, {"w": "désaccord", "t": 121.273}]}, {"slide": 31, "text": "Dans le parcours Python, le vérificateur donne les mêmes nombres.", "start": 123.604, "end": 127.016, "pause_after": 0.55, "words": [{"w": "Dans", "t": 123.604}, {"w": "le", "t": 123.825}, {"w": "parcours", "t": 123.917}, {"w": "Python", "t": 124.346}, {"w": "le", "t": 125.075}, {"w": "vérificateur", "t": 125.18}, {"w": "donne", "t": 125.974}, {"w": "les", "t": 126.195}, {"w": "mêmes", "t": 126.312}, {"w": "nombres", "t": 126.547}]}, {"slide": 31, "text": "Ensuite, essayez d'inverser un type, et regardez un désaccord apparaître.", "start": 128.57, "end": 132.541, "pause_after": 0.55, "words": [{"w": "Ensuite", "t": 128.57}, {"w": "essayez", "t": 129.234}, {"w": "d'inverser", "t": 129.586}, {"w": "un", "t": 130.081}, {"w": "type", "t": 130.172}, {"w": "et", "t": 130.823}, {"w": "regardez", "t": 130.862}, {"w": "un", "t": 131.331}, {"w": "désaccord", "t": 131.409}, {"w": "apparaître", "t": 131.903}]}, {"slide": 31, "text": "Enfin, essayez une liaison qui ne pointe nulle part.", "start": 134.112, "end": 137.107, "pause_after": 0.55, "words": [{"w": "Enfin", "t": 134.112}, {"w": "essayez", "t": 134.893}, {"w": "une", "t": 135.297}, {"w": "liaison", "t": 135.427}, {"w": "qui", "t": 135.818}, {"w": "ne", "t": 135.974}, {"w": "pointe", "t": 136.117}, {"w": "nulle", "t": 136.443}, {"w": "part", "t": 136.638}]}, {"slide": 31, "text": "Chaque essai enseigne une règle.", "start": 138.67, "end": 140.246, "pause_after": 1.4500000000000002, "words": [{"w": "Chaque", "t": 138.67}, {"w": "essai", "t": 139.022}, {"w": "enseigne", "t": 139.269}, {"w": "une", "t": 139.673}, {"w": "règle", "t": 139.803}]}, {"slide": 32, "text": "Notre verdict ne regarde que les types.", "start": 142.712, "end": 144.848, "pause_after": 0.55, "words": [{"w": "Notre", "t": 142.712}, {"w": "verdict", "t": 143.129}, {"w": "ne", "t": 143.65}, {"w": "regarde", "t": 143.767}, {"w": "que", "t": 144.183}, {"w": "les", "t": 144.314}, {"w": "types", "t": 144.418}]}, {"slide": 32, "text": "Il ne regarde jamais les broches d'un dispositif.", "start": 146.406, "end": 148.906, "pause_after": 0.55, "words": [{"w": "Il", "t": 146.406}, {"w": "ne", "t": 146.575}, {"w": "regarde", "t": 146.68}, {"w": "jamais", "t": 147.083}, {"w": "les", "t": 147.409}, {"w": "broches", "t": 147.513}, {"w": "d'un", "t": 147.838}, {"w": "dispositif", "t": 147.982}]}, {"slide": 32, "text": "Deux dispositifs peuvent correspondre par le type alors que leurs broches atterrissent sur les mauvais réseaux.", "start": 150.46, "end": 155.148, "pause_after": 1.4500000000000002, "words": [{"w": "Deux", "t": 150.46}, {"w": "dispositifs", "t": 150.708}, {"w": "peuvent", "t": 151.411}, {"w": "correspondre", "t": 151.619}, {"w": "par", "t": 152.309}, {"w": "le", "t": 152.465}, {"w": "type", "t": 152.583}, {"w": "alors", "t": 152.843}, {"w": "que", "t": 153.09}, {"w": "leurs", "t": 153.234}, {"w": "broches", "t": 153.403}, {"w": "atterrissent", "t": 153.702}, {"w": "sur", "t": 154.184}, {"w": "les", "t": 154.34}, {"w": "mauvais", "t": 154.418}, {"w": "réseaux", "t": 154.705}]}, {"slide": 33, "text": "Cette limite est exactement ce que le prochain labo résout.", "start": 157.598, "end": 160.463, "pause_after": 0.55, "words": [{"w": "Cette", "t": 157.598}, {"w": "limite", "t": 157.937}, {"w": "est", "t": 158.288}, {"w": "exactement", "t": 158.353}, {"w": "ce", "t": 158.965}, {"w": "que", "t": 159.122}, {"w": "le", "t": 159.252}, {"w": "prochain", "t": 159.369}, {"w": "labo", "t": 159.773}, {"w": "résout", "t": 160.059}]}, {"slide": 33, "text": "Le labo huit vérifie la connectivité des broches après renommage.", "start": 162.012, "end": 165.345, "pause_after": 0.55, "words": [{"w": "Le", "t": 162.012}, {"w": "labo", "t": 162.207}, {"w": "huit", "t": 162.507}, {"w": "vérifie", "t": 162.663}, {"w": "la", "t": 163.08}, {"w": "connectivité", "t": 163.21}, {"w": "des", "t": 163.939}, {"w": "broches", "t": 164.069}, {"w": "après", "t": 164.408}, {"w": "renommage", "t": 164.681}]}, {"slide": 33, "text": "Pause et devinez : que ne vérifie jamais notre verdict ?", "start": 166.93, "end": 170.029, "pause_after": 2.8, "words": [{"w": "Pause", "t": 166.93}, {"w": "et", "t": 167.23}, {"w": "devinez", "t": 167.295}, {"w": "que", "t": 168.063}, {"w": "ne", "t": 168.206}, {"w": "vérifie", "t": 168.323}, {"w": "jamais", "t": 168.779}, {"w": "notre", "t": 169.066}, {"w": "verdict", "t": 169.378}]}]}, "lang": "fr", "subs": {"en": ["Nothing: a device with no entry is simply ignored.", "It is not matched, and not a mismatch.", "An extra layout device and an extra schematic device can sit unbound.", "They appear nowhere in the result.", "The count stays two.", "The mismatch count stays zero.", "Exactly as if the extra devices were not there.", "Now a worse case.", "The binding names a device that does not exist.", "It says X9 is bound to mp1, but the layout has no device X9.", "The tool stops before any verdict is produced.", "The error is clean, and it names the culprit.", "It says the binding references unknown layout device X9.", "No partial result appears.", "A clear error beats a raw crash.", "What if the binding table is empty?", "Zero bound pairs give zero verdicts.", "The count is zero, and the mismatch count is zero.", "No pairs, no verdicts, no crash.", "An empty table is valid, not an error.", "Let us remember the key ideas.", "A match needs the binding and an equal type.", "Unbound devices are ignored.", "A dangling reference stops the run with a clean error.", "And the processing order is fixed: code-point order.", "In the browser lab, run the match on our inverter.", "You should see two matched pairs and zero mismatches.", "In the Python track, the checker gives the same numbers.", "Then try flipping one type, and watch a mismatch appear.", "Finally, try a binding that points nowhere.", "Each try teaches one rule.", "Our verdict looks at types only.", "It never looks at the pins of a device.", "Two devices can match on type while their pins land on the wrong nets.", "That limit is exactly what the next lab solves.", "Lab eight checks pin connectivity after renaming.", "Pause and guess: what does our verdict never check?"], "zh": ["什么也不会：没有条目的器件会被直接忽略。", "它不匹配，也不属于不匹配。", "多出的版图器件和多出的原理图器件可以保持未绑定。", "它们在结果中无处出现。", "计数保持为 2。", "不匹配计数保持为 0。", "就像那些额外的器件根本不存在一样。", "现在看一个更糟的情况。", "绑定命名了一个不存在的器件。", "它说 X9 绑定到 mp1，但版图中没有器件 X9。", "工具在产生任何判定之前就停止。", "错误是清晰的，并且指名祸首。", "它说绑定引用了未知的版图器件 X9。", "不会出现部分结果。", "清晰的错误胜过原始的崩溃。", "如果绑定表是空的会怎样？", "零对绑定给出零个判定。", "计数是 0，不匹配计数也是 0。", "没有对，没有判定，没有崩溃。", "空表是有效的，不是错误。", "让我们记住关键思想。", "匹配需要绑定和相同的类型。", "未绑定的器件被忽略。", "悬空引用会以清晰的错误停止运行。", "而且处理顺序是固定的：码点顺序。", "在浏览器实验中，对我们的反相器运行匹配。", "你应该看到 2 对匹配和 0 个不匹配。", "在 Python 路径中，检查器给出同样的数字。", "然后试着翻转一个类型，观看不匹配出现。", "最后，试一个指向无处的绑定。", "每一次尝试都教会你一条规则。", "我们的判定只看类型。", "它从不看器件的引脚。", "两个器件可以在类型上匹配，而它们的引脚却落在错误的网络上。", "这种局限正是下一个实验要解决的。", "实验 08 在重命名后检查引脚连通性。", "暂停并猜一猜：我们的判定从不检查什么？"]}, "storageKey": "lab07-lesson-speed"});
+</script>
+</body>
+</html>

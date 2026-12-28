@@ -1,0 +1,90 @@
+{
+  "schematic": {
+    "devices": [
+      {
+        "id": "mn1",
+        "type": "nmos",
+        "pins": {
+          "G": "a",
+          "D": "y",
+          "S": "vss"
+        }
+      },
+      {
+        "id": "mp1",
+        "type": "pmos",
+        "pins": {
+          "G": "a",
+          "D": "y",
+          "S": "vdd"
+        }
+      },
+      {
+        "id": "mn2",
+        "type": "nmos",
+        "pins": {
+          "G": "a",
+          "D": "y",
+          "S": "vss"
+        }
+      },
+      {
+        "id": "mp2",
+        "type": "pmos",
+        "pins": {
+          "G": "a",
+          "D": "y",
+          "S": "vdd"
+        }
+      }
+    ]
+  },
+  "layout": {
+    "devices": [
+      {
+        "id": "x1",
+        "type": "pmos",
+        "pins": {
+          "G": "net_a",
+          "D": "net_y",
+          "S": "net_vdd"
+        }
+      },
+      {
+        "id": "X2",
+        "type": "nmos",
+        "pins": {
+          "G": "net_a",
+          "D": "net_y",
+          "S": "net_vss"
+        }
+      },
+      {
+        "id": "X10",
+        "type": "pmos",
+        "pins": {
+          "G": "net_a",
+          "D": "net_y",
+          "S": "net_vdd"
+        }
+      },
+      {
+        "id": "A0",
+        "type": "pmos",
+        "pins": {
+          "G": "net_a",
+          "D": "net_y",
+          "S": "net_vdd"
+        }
+      }
+    ]
+  },
+  "binding": {
+    "devices": {
+      "x1": "mp2",
+      "X2": "mn2",
+      "X10": "mn1",
+      "A0": "mp1"
+    }
+  }
+}

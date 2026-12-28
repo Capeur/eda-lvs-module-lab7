@@ -1,0 +1,664 @@
+{
+ "scene": "match",
+ "pageTitle": {
+  "en": "Lab 07 · Part 2: The type check",
+  "fr": "Labo 07 · Partie 2 : La vérification du type",
+  "zh": "实验 07 · 第 2 部分：类型检查"
+ },
+ "eyebrow": {
+  "en": "learn_lvs · Lab 07 device match · animated lesson",
+  "fr": "learn_lvs · Labo 07 correspondance des dispositifs · leçon animée",
+  "zh": "learn_lvs · 实验 07 器件匹配 · 动画课程"
+ },
+ "title": {
+  "en": "The type check, worked on the inverter",
+  "fr": "La vérification du type, sur l'onduleur",
+  "zh": "类型检查：在反相器上演练"
+ },
+ "lede": {
+  "en": "Part 1 asked whether a bound name is enough — it is not. The tool's second question is the type: does each bound pair agree on nmos or pmos? Watch the verdict entry take shape, work both pairs of the tiny inverter, and predict the counters before they are revealed.",
+  "fr": "La partie 1 demandait si un nom lié suffit — ce n'est pas le cas. La deuxième question de l'outil est le type : chaque paire liée s'accorde-t-elle sur nmos ou pmos ? Regardez l'entrée de verdict prendre forme, traitez les deux paires du petit onduleur, et prédisez les compteurs avant leur révélation.",
+  "zh": "第 1 部分问过：一个绑定的名字足够吗——答案是不够。工具的第二个问题是类型：每一对绑定在 nmos 还是 pmos 上一致吗？观看判定条目逐渐成形，处理微型反相器的两对绑定，并在计数器揭晓之前预测它们。"
+ },
+ "anchors": {
+  "secondQ": {
+   "slide": 8,
+   "en": "second",
+   "fr": "deuxième",
+   "zh": "第二个"
+  },
+  "nmos9": {
+   "slide": 9,
+   "en": "nmos",
+   "fr": "nmos",
+   "zh": "nmos"
+  },
+  "pmos9": {
+   "slide": 9,
+   "en": "pmos",
+   "fr": "pmos",
+   "zh": "pmos"
+  },
+  "verdict": {
+   "slide": 10,
+   "en": "verdict",
+   "fr": "verdict",
+   "zh": "判定"
+  },
+  "four": {
+   "slide": 10,
+   "en": "four",
+   "fr": "quatre",
+   "zh": "四个"
+  },
+  "fLayout": {
+   "slide": 10,
+   "en": "layout",
+   "fr": "layout",
+   "zh": "layout"
+  },
+  "fSchem": {
+   "slide": 10,
+   "en": "schematic",
+   "fr": "schematic",
+   "zh": "schematic"
+  },
+  "fType": {
+   "slide": 10,
+   "en": "type",
+   "fr": "type",
+   "zh": "type"
+  },
+  "fOk": {
+   "slide": 10,
+   "en": "ok",
+   "fr": "ok",
+   "zh": "ok"
+  },
+  "first": {
+   "slide": 13,
+   "en": "first",
+   "fr": "première",
+   "zh": "第一"
+  },
+  "secondP": {
+   "slide": 14,
+   "en": "second",
+   "fr": "deuxième",
+   "zh": "第二"
+  },
+  "two": {
+   "slide": 15,
+   "en": "two",
+   "fr": "deux#1",
+   "zh": "计数是"
+  },
+  "flipped": {
+   "slide": 16,
+   "en": "flipped",
+   "fr": "inversé",
+   "zh": "翻转"
+  }
+ },
+ "initial": {
+  "camera": "full",
+  "bind": 1,
+  "verdicts": 0,
+  "hl": [],
+  "dim": 1
+ },
+ "timeline": [
+  {
+   "at": "@secondQ",
+   "camera": "pair:X1"
+  },
+  {
+   "at": "@nmos9",
+   "hl": [
+    "mn1",
+    "X0"
+   ]
+  },
+  {
+   "at": "@pmos9",
+   "hl": [
+    "mp1",
+    "X1"
+   ]
+  },
+  {
+   "at": "slide:10",
+   "hl": []
+  },
+  {
+   "at": "slide:10:end",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:11",
+   "dim": 1
+  },
+  {
+   "at": "slide:12:end",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:13",
+   "dim": 1
+  },
+  {
+   "at": "@first",
+   "verdicts": 1,
+   "camera": "pair:X0",
+   "hl": [
+    "X0",
+    "mn1"
+   ]
+  },
+  {
+   "at": "@secondP",
+   "verdicts": 2,
+   "camera": "pair:X1",
+   "hl": [
+    "X1",
+    "mp1"
+   ]
+  },
+  {
+   "at": "@two",
+   "camera": "full",
+   "hl": []
+  },
+  {
+   "at": "slide:16:end",
+   "dim": 0.25
+  }
+ ],
+ "show": [
+  {
+   "show": "counter",
+   "from": "@first",
+   "to": "end"
+  }
+ ],
+ "widgets": {
+  "counter": {
+   "x": 36,
+   "y": 84
+  }
+ },
+ "overlays": [
+  {
+   "from": "start",
+   "to": "slide:9",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "No: a name is not enough",
+    "fr": "Non : un nom ne suffit pas",
+    "zh": "不：名字不够"
+   }
+  },
+  {
+   "from": "slide:9",
+   "to": "slide:10",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Why **type** matters",
+    "fr": "Pourquoi le **type** compte",
+    "zh": "为什么**类型**重要"
+   }
+  },
+  {
+   "from": "slide:10",
+   "to": "slide:11",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "The **verdict**",
+    "fr": "Le **verdict**",
+    "zh": "**判定**"
+   }
+  },
+  {
+   "from": "slide:11",
+   "to": "slide:12",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Whose **type**",
+    "fr": "De quel côté est le **type**",
+    "zh": "谁的**类型**"
+   }
+  },
+  {
+   "from": "slide:12",
+   "to": "slide:12:end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "The **lists** and **counters**",
+    "fr": "Les **listes** et les **compteurs**",
+    "zh": "**列表**与**计数器**"
+   }
+  },
+  {
+   "from": "slide:13",
+   "to": "slide:14",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "First **pair**",
+    "fr": "Première **paire**",
+    "zh": "第一**对**"
+   }
+  },
+  {
+   "from": "slide:14",
+   "to": "slide:15",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Second **pair**",
+    "fr": "Deuxième **paire**",
+    "zh": "第二**对**"
+   }
+  },
+  {
+   "from": "slide:15",
+   "to": "slide:16",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "The **counters**",
+    "fr": "Les **compteurs**",
+    "zh": "**计数器**"
+   }
+  },
+  {
+   "from": "slide:16",
+   "to": "end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Pause and **guess**",
+    "fr": "Pause et **devinez**",
+    "zh": "暂停并**猜一猜**"
+   },
+   "sub": {
+    "en": "{click X1 to flip its type live@flipped}",
+    "fr": "{cliquez sur X1 pour inverser son type@flipped}",
+    "zh": "{点击 X1 实时翻转它的类型@flipped}"
+   }
+  },
+  {
+   "from": "@verdict",
+   "to": "slide:10:end",
+   "x": 3,
+   "y": 72,
+   "type": "term",
+   "text": {
+    "en": "Verdict",
+    "fr": "Verdict",
+    "zh": "判定"
+   },
+   "sub": {
+    "en": "one entry per bound pair",
+    "fr": "une entrée par paire liée",
+    "zh": "每一对绑定一个条目"
+   }
+  },
+  {
+   "from": "@four",
+   "to": "slide:10:end",
+   "x": 37,
+   "y": 8,
+   "type": "tags",
+   "items": [
+    {
+     "text": {
+      "en": "layout",
+      "fr": "layout",
+      "zh": "layout"
+     },
+     "at": "@fLayout"
+    },
+    {
+     "text": {
+      "en": "schematic",
+      "fr": "schematic",
+      "zh": "schematic"
+     },
+     "at": "@fSchem"
+    },
+    {
+     "text": {
+      "en": "type",
+      "fr": "type",
+      "zh": "type"
+     },
+     "at": "@fType"
+    },
+    {
+     "text": {
+      "en": "ok",
+      "fr": "ok",
+      "zh": "ok"
+     },
+     "at": "@fOk"
+    }
+   ]
+  },
+  {
+   "from": "slide:10:end+0.7",
+   "to": "slide:11",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "slide:12:end+0.7",
+   "to": "slide:13",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "slide:16:end+0.3",
+   "to": "end",
+   "type": "question"
+  }
+ ],
+ "questions": [
+  {
+   "at": "slide:10:end+0.7",
+   "text": {
+    "en": "One **type** field, one value. When the two sides disagree, **whose type** does the entry record?",
+    "fr": "Un champ **type**, une valeur. Quand les deux côtés sont en désaccord, l'entrée enregistre **le type de quel côté** ?",
+    "zh": "一个 **type** 字段，一个值。当两侧不一致时，条目记录**谁的类型**？"
+   },
+   "hint": {
+    "en": "One field holds one device's type — but which device?",
+    "fr": "Un champ ne contient le type que d'un seul dispositif — mais lequel ?",
+    "zh": "一个字段只容纳一个器件的类型——但这是哪个器件？"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "The layout device's type",
+      "fr": "Le type du dispositif du layout",
+      "zh": "版图器件的类型"
+     },
+     "reply": {
+      "en": "Right: the entry always shows what the layout really is — the next slide confirms it.",
+      "fr": "Exact : l'entrée montre toujours ce qu'est vraiment le layout — la diapositive suivante le confirme.",
+      "zh": "正确：条目总是显示版图的真实情况——下一页会确认这一点。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X0"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "The schematic device's type",
+      "fr": "Le type du dispositif du schéma",
+      "zh": "原理图器件的类型"
+     },
+     "reply": {
+      "en": "No: the schematic side is what the layout is checked against — the entry records the layout's own type.",
+      "fr": "Non : le côté schéma est la référence contre laquelle le layout est vérifié — l'entrée enregistre le type propre du layout.",
+      "zh": "不对：原理图一侧是版图接受检查时所对照的基准——条目记录的是版图自己的类型。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "mn1"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "Both types, side by side",
+      "fr": "Les deux types, côte à côte",
+      "zh": "两种类型，并排显示"
+     },
+     "reply": {
+      "en": "No: a single type field holds one value — the next slide says whose.",
+      "fr": "Non : un seul champ type ne contient qu'une valeur — la diapositive suivante dit de quel côté.",
+      "zh": "不对：单个 type 字段只容纳一个值——下一页会说明是谁的。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "at": "slide:12:end+0.7",
+   "text": {
+    "en": "Two counters will summarize this inverter. **Predict both final numbers** — matched and mismatches — before the pairs are worked.",
+    "fr": "Deux compteurs résumeront cet onduleur. **Prédisez les deux nombres finaux** — correspondances et désaccords — avant que les paires ne soient traitées.",
+    "zh": "两个计数器将总结这个反相器。在处理各对绑定之前，**预测最终的两个数字**——匹配与不匹配。"
+   },
+   "hint": {
+    "en": "Check each bound pair's type badges against the binding arrows.",
+    "fr": "Vérifiez les badges de type de chaque paire liée par rapport aux flèches de liaison.",
+    "zh": "对照绑定箭头，检查每一对绑定的类型徽章。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "2 matched · 0 mismatches",
+      "fr": "2 correspondances · 0 désaccord",
+      "zh": "2 对匹配 · 0 个不匹配"
+     },
+     "reply": {
+      "en": "Right: both bound pairs agree on type — the next slides work them one by one.",
+      "fr": "Exact : les deux paires liées s'accordent sur le type — les diapositives suivantes les traitent une par une.",
+      "zh": "正确：两对绑定的类型都一致——接下来的几页会逐对处理它们。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X0"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "1 matched · 1 mismatch",
+      "fr": "1 correspondance · 1 désaccord",
+      "zh": "1 对匹配 · 1 个不匹配"
+     },
+     "reply": {
+      "en": "No: read the badges — X0 is nmos like mn1, and X1 is pmos like mp1.",
+      "fr": "Non : lisez les badges — X0 est nmos comme mn1, et X1 est pmos comme mp1.",
+      "zh": "不对：看徽章——X0 和 mn1 一样是 nmos，X1 和 mp1 一样是 pmos。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X1"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "0 matched · 2 mismatches",
+      "fr": "0 correspondance · 2 désaccords",
+      "zh": "0 对匹配 · 2 个不匹配"
+     },
+     "reply": {
+      "en": "No: both pairs agree on type — the badges say so.",
+      "fr": "Non : les deux paires s'accordent sur le type — les badges le disent.",
+      "zh": "不对：两对的类型都一致——徽章说明了这一点。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "mp1"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:16:end+0.3",
+  "text": {
+   "en": "What if **X1**'s type were flipped to **nmos**? Would X1 ↔ mp1 still match?",
+   "fr": "Et si le type de **X1** était inversé en **nmos** ? X1 ↔ mp1 correspondrait-il encore ?",
+   "zh": "如果 **X1** 的类型被翻转为 **nmos** 会怎样？X1 ↔ mp1 还会匹配吗？"
+  },
+  "hint": {
+   "en": "mp1 is pmos.",
+   "fr": "mp1 est pmos.",
+   "zh": "mp1 是 pmos。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "Yes, the binding is unchanged",
+     "fr": "Oui, la liaison est inchangée",
+     "zh": "会，绑定没有改变"
+    },
+    "reply": {
+     "en": "No: the type check fails — nmos against pmos. Part 3 shows the verdict.",
+     "fr": "Non : la vérification du type échoue — nmos contre pmos. La partie 3 montre le verdict.",
+     "zh": "不对：类型检查失败——nmos 对 pmos。第 3 部分会展示判定。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "mp1"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "No",
+     "fr": "Non",
+     "zh": "不会"
+    },
+    "reply": {
+     "en": "Right: nmos against pmos is a mismatch. Part 3 shows it.",
+     "fr": "Exact : nmos contre pmos est un désaccord. La partie 3 le montre.",
+     "zh": "正确：nmos 对 pmos 就是不匹配。第 3 部分会展示。"
+    },
+    "correct": true,
+    "reaction": {
+     "anim": {
+      "kind": "pulse",
+      "target": "mp1"
+     }
+    }
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "The second question",
+    "fr": "La deuxième question",
+    "zh": "第二个问题"
+   }
+  },
+  {
+   "at": "slide:10",
+   "title": {
+    "en": "The verdict",
+    "fr": "Le verdict",
+    "zh": "判定"
+   }
+  },
+  {
+   "at": "slide:13",
+   "title": {
+    "en": "Worked pairs",
+    "fr": "Paires traitées",
+    "zh": "逐对处理"
+   }
+  }
+ ],
+ "claims": [
+  {
+   "device": "mn1",
+   "side": "schematic",
+   "type": "nmos"
+  },
+  {
+   "device": "mp1",
+   "side": "schematic",
+   "type": "pmos"
+  },
+  {
+   "device": "X0",
+   "side": "layout",
+   "type": "nmos"
+  },
+  {
+   "device": "X1",
+   "side": "layout",
+   "type": "pmos"
+  },
+  {
+   "pair": "X0",
+   "ok": true,
+   "type": "nmos",
+   "schematic": "mn1"
+  },
+  {
+   "pair": "X1",
+   "ok": true,
+   "type": "pmos",
+   "schematic": "mp1"
+  },
+  {
+   "matched": 2,
+   "mismatches": 0
+  }
+ ],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.8
+ },
+ "pauses": [
+  {
+   "after": "slide:10:end",
+   "sec": 3.0
+  },
+  {
+   "after": "slide:12:end",
+   "sec": 3.0
+  }
+ ],
+ "note": {
+  "en": "Part 2 of 5 (slides 8-16). Data: build/lessons/part-2/data/tiny_lvs.json, emitted by examples/match_devices_check.py --json-dir (the canonical tiny_lvs instance); the engine recomputes the match from schematic+layout+binding with the course core's matchDevices rule (code-point sort on the layout id) and verifies the file's match block both ways. The binding arrows carry over from Part 1 (bind: 1 from the start); the first verdict is revealed only on slide 13. Two mid-part Pause & Predict checkpoints (standing UI requirements items 3-4), each a pre-reveal prediction inside a synthesized 3.0 s silence (card window 2.3 s, scene dimmed to 0.25 for exactly that window): q0 after slide 10 predicts whose type the verdict entry records before slide 11 reveals it (the layout device's); q1 after slide 12 predicts both final counter values before slides 13-15 work the pairs and reveal them (2 matched, 0 mismatches). Curriculum gates: opens by answering Part 1's closing question (slide 8 narration); the Lab 06 binding table is referenced only, never rebuilt (zero overlap); no Lab 08+ concept (pins, net compare, engine) appears anywhere — the Handoff hook belongs to Part 5.",
+  "fr": "Partie 2 sur 5 (diapositives 8-16). Données : build/lessons/part-2/data/tiny_lvs.json, émis par examples/match_devices_check.py --json-dir (l'instance canonique tiny_lvs) ; le moteur recalcule la correspondance à partir de schematic+layout+binding avec la règle matchDevices du cœur du cours (tri par points de code sur l'id du layout) et vérifie le bloc match du fichier dans les deux sens. Les flèches de liaison sont reprises de la partie 1 (bind: 1 dès le début) ; le premier verdict n'est révélé qu'à la diapositive 13. Deux points de contrôle Pause & Prédire en milieu de partie (exigences UI permanentes items 3-4), chacun une prédiction avant révélation dans un silence synthétisé de 3,0 s (fenêtre de carte 2,3 s, scène assombrie à 0,25 exactement pendant cette fenêtre) : q0 après la diapositive 10 prédit de quel côté vient le type que l'entrée de verdict enregistre avant que la diapositive 11 ne le révèle (celui du dispositif du layout) ; q1 après la diapositive 12 prédit les deux valeurs finales des compteurs avant que les diapositives 13-15 ne traitent les paires et ne les révèlent (2 correspondances, 0 désaccord). Barrières de curriculum : s'ouvre en répondant à la question de clôture de la partie 1 (narration de la diapositive 8) ; la table de liaison du labo 06 est seulement référencée, jamais reconstruite (zéro chevauchement) ; aucun concept de labo 08+ (broches, comparaison de réseaux, moteur) n'apparaît nulle part — le crochet Handoff appartient à la partie 5.",
+  "zh": "第 2 部分，共 5 部分（第 8-16 页）。数据：build/lessons/part-2/data/tiny_lvs.json，由 examples/match_devices_check.py --json-dir 生成（规范的 tiny_lvs 实例）；引擎根据 schematic+layout+binding，用课程核心的 matchDevices 规则（按版图 id 的码点排序）重新计算匹配，并双向验证文件中的 match 块。绑定箭头沿用第 1 部分（从一开始即 bind: 1）；第一个判定直到第 13 页才揭晓。部分中段有两个“暂停并预测”检查点（UI 常设要求第 3-4 项），每个都是在一段合成的 3.0 秒静音中进行的揭晓前预测（卡片窗口 2.3 秒，场景恰好在该窗口内变暗到 0.25）：第 10 页之后的 q0 预测判定条目记录谁的类型，然后第 11 页揭晓（版图器件的类型）；第 12 页之后的 q1 预测两个计数器的最终值，然后第 13-15 页处理各对绑定并揭晓结果（2 对匹配，0 个不匹配）。课程门禁：以回答第 1 部分的收尾问题开场（第 8 页旁白）；实验 06 的绑定表只被引用，从不重建（零重叠）；任何地方都不出现实验 08+ 的概念（引脚、网络比较、引擎）——Handoff 钩子属于第 5 部分。"
+ }
+}

@@ -1,0 +1,29 @@
+{
+  "tool": "build_player.py",
+  "argv": [
+    "--lessons",
+    "docs/zh/lessons",
+    "--lang",
+    "zh",
+    "--heading",
+    "实验 07 — 器件匹配 · 面向 EDA 的 LVS",
+    "--eyebrow",
+    "实验 07 · 动画课程",
+    "--other",
+    "en=../lessons/index.html",
+    "--other",
+    "fr=../fr/lessons/index.html",
+    "--back",
+    "../index.html",
+    "--back-label",
+    "实验 07 主页",
+    "--next-url",
+    "../tools/device-match/index.html",
+    "--next-label",
+    "打开实验",
+    "--storage-key",
+    "lab07-lessons"
+  ],
+  "cwd": "/home/capeur/Documents/3A/SJTU/VLSI_Mort/test2/eda-lvs-module-lab7",
+  "timestamp_utc": "2026-12-28T07:59:11+00:00"
+}

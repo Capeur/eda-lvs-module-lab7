@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 07 — Device match · LVS for EDA</title>
+  <meta name="description" content="Lab 07 of the LVS for EDA course: device matching (binding + type agreement) told in five short animated lessons, with an interactive browser lab, a Python checker and a quiz.">
+  <link rel="alternate" hreflang="en" href="index.html">
+  <link rel="alternate" hreflang="fr" href="fr/index.html">
+  <link rel="alternate" hreflang="zh" href="zh/index.html">
+  <link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <span class="crumb">LVS for EDA · <strong>Lab 07</strong></span>
+      <nav class="toc" aria-label="On this page">
+        <a href="#lessons">Lessons</a>
+        <a href="#lab">Interactive lab</a>
+        <a href="#implement">Implement</a>
+        <a href="#quiz">Quiz</a>
+        <a href="#transcript">Transcript</a>
+      </nav>
+      <div class="controls">
+        <nav class="langs" aria-label="Language">
+          <a href="index.html" data-lang="en" class="on" hreflang="en" lang="en">EN</a>
+          <a href="fr/index.html" data-lang="fr" class="" hreflang="fr" lang="fr">FR</a>
+          <a href="zh/index.html" data-lang="zh" class="" hreflang="zh" lang="zh">中文</a>
+        </nav>
+        <button type="button" id="theme-toggle" class="theme-toggle" data-dark="Dark" data-light="Light" aria-label="Switch the light / dark theme" title="Light / dark theme (remembered; also applies to the lessons and the lab)">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <p class="eyebrow">Lab 07 · Device matching</p>
+        <h1>Device match</h1>
+        <p class="lead">Two devices can share a bound name and still be different kinds. In Lab 06 you bound every layout device to a schematic name — but a binding is only a claim. This lab checks that claim pair by pair: does each bound pair agree on device type? Five short animated lessons tell the story, then the browser lab lets you run the match yourself.</p>
+      </div>
+    </div>
+
+    <section id="lessons">
+    <div class="wrap wrap-wide">
+      <div class="card lessons-head">
+        <h2>Animated lessons</h2>
+        <p>Five short lessons, drawn live in the browser and told by a voice. The next one starts by itself; pause and guess when a question appears. The voice follows the language of this page, and the subtitles menu under each lesson also offers the other languages and Chinese.</p>
+      </div>
+      <div class="card lessons-card">
+        <iframe class="lesson-player" src="lessons/index.html" title="Animated lesson" allow="autoplay; fullscreen; screen-wake-lock" allowfullscreen style="width:100%;border:0;min-height:700px"></iframe>
+      </div>
+      <script>
+addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height"
+      && !document.documentElement.classList.contains("pseudo-fs")
+      && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches) f.style.height = e.data.h + 16 + "px"; });
+  addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+    if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== "lesson-pseudo-fs") return;
+    const on = !!e.data.active;
+    document.documentElement.classList.toggle("pseudo-fs", on);
+    f.classList.toggle("pseudo-fs", on); });
+      </script>
+    </div>
+  </section>
+
+    <div class="wrap">
+    <section id="lab">
+      <h2>Interactive lab</h2>
+      <div class="card lab-grid">
+        <a href="tools/device-match/index.html"><img src="img/lab-starter.webp" loading="lazy" alt="The device-match browser lab: the schematic and layout device cards, the binding table and the challenge step bar"></a>
+        <div>
+          <p>Run it and play with it, right in the browser:</p>
+          <ul>
+            <li>Pick a challenge step, build what its goal line asks — flip a type badge, edit the binding table — then click Run match.</li>
+<li>Nine challenges check what you built: the exact binding table or flipped types, plus the run&#x27;s verdicts and counters (2 matched / 0 mismatches on the canonical inverter).</li>
+<li>Walk the verdicts pair by pair with the stepper, read the full trace table, and watch the live rule badges (binding, types, unbound).</li>
+<li>Try the edge cases yourself: an empty table is valid (0/0), an unbound device is ignored, a dangling reference stops the run with a clean error.</li>
+          </ul>
+          <p>Nothing passes on page load, from a step click, from a preset or from the study reveal — only your own build, run by you, counts. Editing after a run cancels that run's verdicts.</p>
+          <div class="btns"><a class="btn primary" href="tools/device-match/index.html">Open the lab</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="implement">
+      <h2>Implement (Track A)</h2>
+      <p>Write <code>validate_binding</code> and <code>match_devices</code> yourself, from the written rules R1–R7, and check them against the goldens. The commands below run inside the <a href="https://github.com/yongfu-li/eda-learning">course repository</a>, from <code>courses/learn_lvs/module03-01-device-match/</code>.</p>
+      <div class="files">
+        <a href="examples/tiny_lvs.json" download><code>tiny_lvs.json</code><small>The canonical tiny inverter: schematic, layout and the binding table</small></a>
+<a href="examples/match_devices_check.py" download><code>match_devices_check.py</code><small>Golden self-check; --impl checks your code, --vs-node compares with JavaScript</small></a>
+<a href="examples/match_node.mjs" download><code>match_node.mjs</code><small>The same matcher in JavaScript (used by --vs-node)</small></a>
+<a href="examples/type_flip.json" download><code>type_flip.json</code><small>One flipped type turns a match into a mismatch (1/1)</small></a>
+<a href="examples/sort_order.json" download><code>sort_order.json</code><small>Four pairs: code-point order, not file order (3/1, A0 first)</small></a>
+<a href="examples/unbound_device.json" download><code>unbound_device.json</code><small>Unbound devices are ignored — same counters as tiny_lvs</small></a>
+<a href="examples/empty_binding.json" download><code>empty_binding.json</code><small>An empty binding table is valid: 0/0, no error</small></a>
+<a href="examples/dangling_layout.json" download><code>dangling_layout.json</code><small>A dangling layout reference: clean error naming X9</small></a>
+<a href="examples/dangling_schematic.json" download><code>dangling_schematic.json</code><small>A dangling schematic reference: clean error naming mn9</small></a>
+      </div>
+      <div class="card md">
+        <h1>Examples — device matching (learn_lvs Lab 07)</h1>
+<h2>Goal</h2>
+<blockquote>
+<p><strong>Bridge (from Lab 06):</strong> In Lab 06 you bound every layout device to a schematic name — but a
+binding is only a claim. Lab 07 checks it: does each bound pair agree on device type?</p>
+</blockquote>
+<p>Given the schematic devices, the layout devices and the binding table (built in Lab 06), decide for
+every <strong>bound pair</strong> whether the two devices agree on <strong>type</strong>, and produce the <code>matched[]</code> /
+<code>mismatches[]</code> partition with its counters. A binding is only a claim — this module checks it.</p>
+<p>Scope (curriculum map): graph construction and the binding table itself belong to earlier labs; any
+connectivity comparison after matching belongs to a later lab and is out of scope here.</p>
+<h2>API</h2>
+<pre><code class="language-python">validate_binding(data)  # -&gt; None, or raises ValueError with the exact R5 message
+match_devices(data)     # -&gt; {&quot;matched&quot;: [entry, ...], &quot;mismatches&quot;: [entry, ...],
+                         #     &quot;count&quot;: int, &quot;mismatch_count&quot;: int}
+</code></pre>
+<ul>
+<li><code>data</code> is the instance dict loaded from an <code>examples/*.json</code> file (same calling convention as
+  <code>courses/learn_lvs/common/solvers.py</code>, so you can compare).</li>
+<li><code>entry = {"layout": str, "schematic": str, "type": str, "ok": bool}</code> — exactly these four keys.
+  <code>"type"</code> is the <strong>layout</strong> device's type, also when the two types disagree.</li>
+<li><code>"mismatchCount"</code> is also accepted; the wire format (<code>--json</code>) always spells it camelCase.</li>
+<li>Raises <code>ValueError</code> with the exact R5 message on dangling references or a missing binding table.</li>
+</ul>
+<h2>The rules (written exactly)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>Bound pairs are processed in <strong>code-point-sorted layout-id order</strong> (Python <code>sorted()</code>): never file order, never locale/numeric collation, never a sort of stringified pairs. <code>["X0","x1","A","a"]</code> → <code>["A","X0","a","x1"]</code>; <code>["X1","X10","X2"]</code> → <code>["X1","X10","X2"]</code>; <code>["X1","X1+"]</code> → <code>["X1","X1+"]</code> (a prefix sorts first); astral ids sort by true code point, not UTF-16 code units.</td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>ok = (layout.type == schematic.type)</code>; the entry records the <strong>layout</strong> type. A name binding alone is <strong>not</strong> a match.</td>
+</tr>
+<tr>
+<td>R3</td>
+<td><code>ok</code> entries append to <code>matched[]</code>, the rest to <code>mismatches[]</code>, each in processing order; <code>count = len(matched)</code>, <code>mismatchCount = len(mismatches)</code>.</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Devices with <strong>no binding entry are ignored</strong> — not matched, not mismatches, not counted.</td>
+</tr>
+<tr>
+<td>R5</td>
+<td><strong>Up-front validation</strong>: the first dangling reference (code-point order, layout id checked first) raises <code>ValueError("binding references unknown layout device '&lt;id&gt;'")</code> / <code>("... unknown schematic device '&lt;id&gt;'")</code>; a missing binding table raises <code>ValueError("missing binding.devices table")</code>; a present-but-empty table <code>{}</code> is valid and matches 0/0. Never a raw <code>KeyError</code>/<code>TypeError</code>.</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>The <code>--json</code> wire document carries <strong>exactly</strong> the match-scene keys (<code>{schematic, layout, binding, match}</code>; cards <code>{id, type, pins}</code>; <code>binding {devices}</code> only; <code>match {matched, mismatches, count, mismatchCount}</code>; entries <code>{layout, schematic, type, ok}</code>). Every key is always present — absent values are explicit <code>null</code> or empty containers, never dropped. Cards keep file order; binding keys emit code-point sorted. Match scope only.</td>
+</tr>
+<tr>
+<td>R7</td>
+<td><strong>Deterministic</strong>: no PRNG anywhere; Python and the JS twin agree 0-DELTA (<code>--vs-node</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2>Pseudocode</h2>
+<pre><code class="language-text">validate every binding.devices entry up front                    # R5
+for each layout id L in code-point-sorted binding.devices keys:  # R1
+    S   ← binding.devices[L]
+    ok  ← (layout[L].type == schematic[S].type)                  # R2
+    entry ← {layout: L, schematic: S, type: layout[L].type, ok: ok}
+    append entry to matched if ok else to mismatches             # R3
+count ← len(matched);  mismatchCount ← len(mismatches)           # R3
+devices with no binding entry never appear                       # R4
+</code></pre>
+<h2>Golden tables</h2>
+<p>Pasted from <code>python3 examples/match_devices_check.py --show</code> (every number below comes from the
+checker; regenerate with <code>--dump-goldens</code> after a deliberate rule change).</p>
+<h3>File instances (<code>examples/*.json</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Instance</th>
+<th>Processing order (R1)</th>
+<th>Golden result</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tiny_lvs.json</code></td>
+<td>X0, X1</td>
+<td>matched: X0→mn1 (nmos, ok), X1→mp1 (pmos, ok); <strong>count=2, mismatchCount=0</strong></td>
+<td>The canonical inverter: both bound pairs agree on type.</td>
+</tr>
+<tr>
+<td><code>type_flip.json</code></td>
+<td>X0, X1</td>
+<td>matched: X0→mn1 (nmos, ok); mismatches: X1→mp1 (<strong>type=nmos</strong>, ok=false); <strong>count=1, mismatchCount=1</strong></td>
+<td>The type check flips a bound pair — a name-only match would wrongly pass X1→mp1. The entry records the <strong>layout</strong> type (nmos), not mp1's pmos.</td>
+</tr>
+<tr>
+<td><code>sort_order.json</code></td>
+<td>file order x1, X2, X10, A0 → <strong>A0, X10, X2, x1</strong></td>
+<td>matched: A0→mp1, X2→mn2, x1→mp2; mismatches: X10→mn1 (pmos vs nmos); <strong>count=3, mismatchCount=1</strong></td>
+<td>Code-point order, not file order: <code>A0</code> &lt; <code>X10</code> &lt; <code>X2</code> &lt; <code>x1</code> (<code>A</code>&lt;<code>X</code>&lt;<code>x</code>; <code>X10</code>&lt;<code>X2</code> because <code>1</code>&lt;<code>2</code>).</td>
+</tr>
+<tr>
+<td><code>unbound_device.json</code></td>
+<td>X0, X1</td>
+<td>identical to tiny_lvs: <strong>count=2, mismatchCount=0</strong></td>
+<td>Layout X2 and schematic mn2 have no binding entry — they appear nowhere (R4).</td>
+</tr>
+<tr>
+<td><code>empty_binding.json</code></td>
+<td>(none)</td>
+<td>matched=[], mismatches=[], <strong>count=0, mismatchCount=0</strong></td>
+<td>A present-but-empty table is valid: zero bound pairs match 0/0.</td>
+</tr>
+<tr>
+<td><code>dangling_layout.json</code></td>
+<td>X0, X9</td>
+<td><strong>clean ValueError: <code>binding references unknown layout device 'X9'</code></strong></td>
+<td>Up-front validation names the dangling id; no verdicts are produced at all (R5).</td>
+</tr>
+<tr>
+<td><code>dangling_schematic.json</code></td>
+<td>X0</td>
+<td><strong>clean ValueError: <code>binding references unknown schematic device 'mn9'</code></strong></td>
+<td>The schematic side of a pair is validated too (R5).</td>
+</tr>
+</tbody>
+</table>
+<h3>Comparator probes (code probes inside the checker — regression tests for R1/R5/R6)</h3>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Golden</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mixed_case_sort</code></td>
+<td>order <strong>A, X0, a, x1</strong>; count=4</td>
+<td>Code-point order puts uppercase before lowercase — locale collation gives a different order (Gate 0 D1).</td>
+</tr>
+<tr>
+<td><code>prefix_keys</code></td>
+<td>order <strong>X1, X10, X2</strong>; count=3</td>
+<td>A prefix sorts before its extension; then <code>1</code> &lt; <code>2</code>.</td>
+</tr>
+<tr>
+<td><code>prefix_pair_sort</code></td>
+<td>order <strong>X1, X1+</strong>; count=2</td>
+<td>Key sort, not stringified-pair sort: sorting <code>"X1+,mp1"</code> vs <code>"X1,mn1"</code> as strings would reverse them (<code>+</code> &lt; <code>,</code>).</td>
+</tr>
+<tr>
+<td><code>astral_codepoint</code></td>
+<td>order <strong>X\uE000, X\U0001F600</strong>; count=2</td>
+<td>True code points (0xE000 &lt; 0x1F600); UTF-16 code-unit order would reverse them.</td>
+</tr>
+<tr>
+<td><code>type_mismatch</code></td>
+<td>mismatches: X0→mn1 (<strong>type=pmos</strong>, ok=false); <strong>count=1, mismatchCount=1</strong></td>
+<td>On disagreement the entry still records the <strong>layout</strong> type (R2).</td>
+</tr>
+<tr>
+<td><code>null_pin_wire</code></td>
+<td>match unchanged (count=2, mismatchCount=0); wire keeps <code>"G": null</code></td>
+<td>Absent values stay <strong>explicit null</strong> on the wire — never a dropped key (R6, Gate 0 D2/D3 policy).</td>
+</tr>
+<tr>
+<td><code>missing_binding</code></td>
+<td><strong>clean ValueError: <code>missing binding.devices table</code></strong></td>
+<td>No <code>binding</code> section at all — a clean error, not a raw crash (R5).</td>
+</tr>
+<tr>
+<td><code>missing_devices_key</code></td>
+<td><strong>clean ValueError: <code>missing binding.devices table</code></strong></td>
+<td><code>binding</code> present but without <code>devices</code> — same clean error (R5).</td>
+</tr>
+</tbody>
+</table>
+<h2>Try these</h2>
+<pre><code class="language-bash">python3 examples/match_devices_check.py                  # every instance + probe, reference impl
+python3 examples/match_devices_check.py --show           # the rules + every golden table
+python3 examples/match_devices_check.py --instance examples/type_flip.json
+python3 examples/match_devices_check.py --impl my_match.py                        # check YOUR functions
+python3 examples/match_devices_check.py --impl examples/ok_impl.py                 # correct impl: all PASS
+python3 examples/match_devices_check.py --impl examples/wrong/wrong_name_only.py    # must FAIL
+python3 examples/match_devices_check.py --vs-node        # JS twin vs Python: 0-DELTA, live
+python3 examples/match_devices_check.py --json           # the match-scene data file (storyboard.md)
+python3 examples/match_devices_check.py --json --instance examples/dangling_layout.json
+#   -&gt; stderr: match: binding references unknown layout device 'X9'   (exit 1)
+python3 examples/match_devices_check.py --json-dir /tmp/lvs-bundle   # scene files + traces.json + seeds.json
+</code></pre>
+<h3>Deliberately wrong implementations (<code>examples/wrong/</code>) — each must FAIL</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Broken rule</th>
+<th>Measured result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong_name_only.py</code></td>
+<td>R2 — never compares types (a binding alone is not a match)</td>
+<td>exit 1, 13 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_file_order.py</code></td>
+<td>R1 — iterates the binding in file order</td>
+<td>exit 1, 9 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_locale_sort.py</code></td>
+<td>R1 / Gate 0 D1 — case-insensitive (locale-style) sort</td>
+<td>exit 1, 6 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_dangling_crash.py</code></td>
+<td>R5 / Gate 0 D4 — no up-front validation, raw <code>KeyError</code></td>
+<td>exit 1, 4 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_dropped_keys.py</code></td>
+<td>R6 / Gate 0 D2-D3 — drops keys when empty</td>
+<td>exit 1, 20 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_unbound_counted.py</code></td>
+<td>R4 — counts unbound devices in <code>mismatch_count</code></td>
+<td>exit 1, 6 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_schematic_type.py</code></td>
+<td>R2 — entry <code>type</code> records the schematic side</td>
+<td>exit 1, 7 FAIL</td>
+</tr>
+<tr>
+<td><code>ok_impl.py</code> (correct)</td>
+<td>none</td>
+<td>exit 0, <strong>130 PASS, 0 FAIL, 0 SKIP</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Starter prompts (ask <em>why</em>)</h2>
+<ol>
+<li>In <code>sort_order.json</code>, why is X10 processed before X2, and why is A0 processed first of all?</li>
+<li>In <code>type_flip.json</code> the binding says X1→mp1. Why is the pair still a mismatch — and whose type
+   does the entry record?</li>
+<li>Why does <code>unbound_device.json</code> give exactly the same counters as <code>tiny_lvs.json</code>?</li>
+<li>What is the difference between <code>empty_binding.json</code> (0/0) and a missing binding table (clean
+   error), and why is that line drawn there?</li>
+<li>Why must a dangling reference be rejected <strong>before</strong> any verdict is produced, instead of just
+   skipping that one pair?</li>
+</ol>
+<blockquote>
+<p><strong>Handoff (to Lab 08):</strong> Type agreement is necessary but not sufficient: two devices can match on
+type while their pins land on the wrong nets. Lab 08 compares pin connectivity after renaming.</p>
+</blockquote>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <h2>Quiz</h2>
+      <p>8 quick questions on this lab. Pick an answer for each, then check.</p>
+      <div class="card quiz" id="quiz-root"
+           data-check="Check my answers" data-reset="Reset" data-pass="passed"
+           data-fail="try again" data-true="True" data-false="False"></div>
+      <script type="application/json" id="quiz-data">{"module": "module03-01-device-match", "questions": [{"id": "q1", "question": "On the canonical tiny_lvs instance (X0→mn1, X1→mp1, types agreeing), what are count and mismatchCount?", "choices": ["count=2, mismatchCount=0", "count=1, mismatchCount=1", "count=0, mismatchCount=2", "count=4, mismatchCount=0"], "answer": 0, "explain": "Both bound pairs agree on type, so both entries land in matched[]: count = len(matched) = 2 and mismatchCount = len(mismatches) = 0 (checker golden for tiny_lvs)."}, {"id": "q2", "question": "In type_flip.json, X1 is bound to mp1 but X1's layout type is nmos while mp1 is pmos. What is the verdict for that pair?", "choices": ["It matches — the binding already names mp1", "It is a mismatch — the two types disagree", "It is ignored — X1 has no binding entry", "It raises an error"], "answer": 1, "explain": "A binding is only a claim. The verdict is ok = (layout.type == schematic.type) = (nmos == pmos) = false, so the entry goes to mismatches[] (checker golden for type_flip)."}, {"id": "q3", "question": "Still on type_flip.json, what are count and mismatchCount?", "choices": ["count=2, mismatchCount=0", "count=1, mismatchCount=1", "count=1, mismatchCount=0", "count=0, mismatchCount=2"], "answer": 1, "explain": "X0→mn1 agrees (matched), X1→mp1 disagrees (mismatches): count = 1, mismatchCount = 1 (checker golden for type_flip)."}, {"id": "q4", "question": "In the type_flip.json mismatch entry for X1→mp1, which type does the entry's \"type\" field record?", "choices": ["pmos — mp1's schematic type", "nmos — X1's layout type", "both types, side by side", "no type at all"], "answer": 1, "explain": "The entry is {layout, schematic, type, ok} and \"type\" is always the LAYOUT device's type, also on disagreement: the X1 entry records nmos (checker golden for type_flip)."}, {"id": "q5", "question": "In sort_order.json the binding file order is x1, X2, X10, A0. Which pair is processed FIRST?", "choices": ["x1→mp2", "X2→mn2", "X10→mn1", "A0→mp1"], "answer": 3, "explain": "Pairs are processed in code-point-sorted layout-id order: A0 < X10 < X2 < x1 (uppercase A and X sort before lowercase x; X10 < X2 because '1' < '2'), so A0→mp1 is first (checker golden for sort_order)."}, {"id": "q6", "question": "Still on sort_order.json, what are count and mismatchCount?", "choices": ["count=4, mismatchCount=0", "count=3, mismatchCount=1", "count=2, mismatchCount=2", "count=3, mismatchCount=0"], "answer": 1, "explain": "A0→mp1, X2→mn2 and x1→mp2 agree on type; X10 (pmos) → mn1 (nmos) disagrees: count = 3, mismatchCount = 1 (checker golden for sort_order)."}, {"id": "q7", "question": "In unbound_device.json, layout device X2 and schematic device mn2 have no binding entry. Where do they appear in the result?", "choices": ["In matched[]", "In mismatches[]", "Nowhere — unbound devices are ignored", "They raise an error"], "answer": 2, "explain": "Only bound pairs are checked. Unbound devices are not matched, not mismatches, not counted — the result is identical to tiny_lvs: count=2, mismatchCount=0 (checker golden for unbound_device)."}, {"id": "q8", "question": "In dangling_layout.json the binding references X9, which does not exist in the layout. What does a correct implementation do?", "choices": ["Crashes with a raw KeyError", "Skips the X9 pair and matches the remaining pairs", "Counts X9 as a mismatch", "Raises a clean ValueError naming 'X9' before producing any verdict"], "answer": 3, "explain": "Bindings are validated up front: the first dangling reference raises ValueError(\"binding references unknown layout device 'X9'\") — a clean error naming the id, never a raw crash, and no partial result (checker golden for dangling_layout)."}]}</script>
+    </section>
+
+    <section id="transcript">
+      <details class="card transcript">
+        <summary>Full narration transcript</summary>
+        <h3>Device match</h3><p>Two devices can share a bound name and still be different kinds. In Lab six you bound every layout device to a schematic name. But a binding is only a claim. This lab checks that claim, pair by pair. Let us see how the check works. By the end, you will run it yourself.</p>
+<h3>Why check at all</h3><p>The schematic is what we designed. The layout is what gets built. If the two disagree, the chip we receive is not the chip we meant. A mismatch found late is expensive. Matching catches that early.</p>
+<h3>Our tiny inverter</h3><p>We keep the same tiny inverter as before. The schematic has two devices: mn1 and mp1. mn1 is an nmos device. mp1 is a pmos device. The layout has two devices too: X0 and X1. X0 is an nmos device. X1 is a pmos device.</p>
+<h3>The binding table</h3><p>Lab six already bound X0 to mn1, and X1 to mp1. We take that table as given. This lab never rebuilds it. Our only question is whether each bound pair really agrees.</p>
+<h3>A name is not a match</h3><p>A binding only claims that two devices are the same device. It does not prove it. Anyone can write a name in a table. A table entry costs nothing. A name is cheap to write. A type is a fact about the silicon. To check the claim, we look at something real about both devices.</p>
+<h3>The type</h3><p>We look at the device type. There are two types here: nmos and pmos. A pair matches only when both sides agree on type. So nmos pairs with nmos, and pmos with pmos.</p>
+<h3>Pause and guess</h3><p>Pause and guess: the binding says X1 is mp1. Is that name enough to call the pair a match?</p>
+<h3>No, not enough</h3><p>No: a name alone is not a match. The tool asks a second question about every bound pair. The first question was the name. The second question is the type. Does the layout device have the same type as its schematic partner? Only a yes becomes a match.</p>
+<h3>Why type matters</h3><p>Why care about type? An nmos device and a pmos device conduct differently. Swapping one for the other changes how the circuit behaves. Two devices with different types are not interchangeable. A wrong type is a real bug, not a naming quibble. The type check is what catches it.</p>
+<h3>The verdict</h3><p>Each bound pair gets a verdict entry. The entry has four fields. They are layout, schematic, type, and ok. The field ok says whether the two types agree.</p>
+<h3>Whose type</h3><p>The type field records the layout device&#x27;s type. It does so even when the two sides disagree. So an entry always shows what the layout really is.</p>
+<h3>Two lists</h3><p>An ok verdict goes to the matched list. Any other verdict goes to the mismatches list. Two counters summarize the run. One counts the matched pairs. The other counts the mismatches.</p>
+<h3>First pair</h3><p>First pair: X0 and mn1. X0 is an nmos device. mn1 is an nmos device. The types agree, so ok is true. The pair goes to the matched list.</p>
+<h3>Second pair</h3><p>Second pair: X1 and mp1. X1 is a pmos device. mp1 is a pmos device. Again the types agree. This pair also goes to the matched list.</p>
+<h3>The counters</h3><p>Both pairs matched. The count is two. The mismatch count is zero. For this inverter, every bound pair is a true match.</p>
+<h3>Pause and guess</h3><p>Pause and guess: what if the type of X1 were flipped to nmos? Would the pair X1 and mp1 still match?</p>
+<h3>Mismatch</h3><p>Mismatch: the two types differ. The layout side is nmos. The schematic side is pmos. The layout built the wrong kind of device. So the pair lands in the mismatches list. One pair matched. One pair did not. The count is one. The mismatch count is one.</p>
+<h3>The entry tells the truth</h3><p>Look at the entry for that pair. Its type field says nmos. That is the layout device&#x27;s type, exactly as the rule promises. The schematic side&#x27;s type appears nowhere in the entry.</p>
+<h3>Only the type changed</h3><p>The binding did not change. Only the type of X1 did. One flipped type was enough to fail the pair. A name-only check would have waved this pair through. The mismatches list keeps the pair, with its entry, for you to inspect.</p>
+<h3>Pause and guess</h3><p>Pause and guess: four bound pairs wait in a file. The file lists x1, X2, X10, and A0, in that order. Which pair does the tool check first?</p>
+<h3>A0 goes first</h3><p>A0 goes first. The tool does not use the file order. It sorts the layout names as plain text, character by character. Capital A comes before capital X. And capital letters come before lowercase ones. This order is called code-point order. The same order holds on every run, on every machine.</p>
+<h3>Characters, not values</h3><p>Sorting compares characters, not numeric values. So X10 comes before X2, because the character one sorts before two. The full order is A0, X10, X2, and x1.</p>
+<h3>Four verdicts</h3><p>Watch all four verdicts in that order. A0 with mp1: both pmos, a match. X10 with mn1: pmos against nmos, a mismatch. X2 with mn2: both nmos, a match. x1 with mp2: both pmos, a match. The count is three. The mismatch count is one.</p>
+<h3>No luck involved</h3><p>The order is fixed, so every run gives the same verdicts in the same sequence. There is no randomness anywhere in this check.</p>
+<h3>Pause and guess</h3><p>Pause and guess: a binding names only some of the devices. What happens to a device that has no entry?</p>
+<h3>Ignored</h3><p>Nothing: a device with no entry is simply ignored. It is not matched, and not a mismatch. An extra layout device and an extra schematic device can sit unbound. They appear nowhere in the result.</p>
+<h3>The counters do not move</h3><p>The count stays two. The mismatch count stays zero. Exactly as if the extra devices were not there.</p>
+<h3>A dangling reference</h3><p>Now a worse case. The binding names a device that does not exist. It says X9 is bound to mp1, but the layout has no device X9. The tool stops before any verdict is produced. The error is clean, and it names the culprit. It says the binding references unknown layout device X9. No partial result appears. A clear error beats a raw crash.</p>
+<h3>An empty table</h3><p>What if the binding table is empty? Zero bound pairs give zero verdicts. The count is zero, and the mismatch count is zero. No pairs, no verdicts, no crash. An empty table is valid, not an error.</p>
+<h3>Remember</h3><p>Let us remember the key ideas. A match needs the binding and an equal type. Unbound devices are ignored. A dangling reference stops the run with a clean error. And the processing order is fixed: code-point order.</p>
+<h3>Your turn</h3><p>In the browser lab, run the match on our inverter. You should see two matched pairs and zero mismatches. In the Python track, the checker gives the same numbers. Then try flipping one type, and watch a mismatch appear. Finally, try a binding that points nowhere. Each try teaches one rule.</p>
+<h3>What matching does not see</h3><p>Our verdict looks at types only. It never looks at the pins of a device. Two devices can match on type while their pins land on the wrong nets.</p>
+<h3>Next</h3><p>That limit is exactly what the next lab solves. Lab eight checks pin connectivity after renaming. Pause and guess: what does our verdict never check?</p>
+      </details>
+    </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">Lab 07 of the LVS for EDA course, from the <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> (CC BY 4.0). Review build, not yet merged into the course repository.</div>
+  </footer>
+  <script>
+    // Keep the reader's place (#section) when switching language (the pill rewrites the URL language segment).
+    document.querySelectorAll("nav.langs a").forEach((a) =>
+      a.addEventListener("click", () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; })
+    );
+    // Light/Dark theme: persisted in localStorage ("site-theme") and synced live into the same-origin
+    // lesson player, the lesson pages and the lab via the "storage" event (they carry the same bootstrap).
+    (function () {
+      var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("theme-toggle");
+      function sysDark() { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+      function apply(t) {
+        root.dataset.theme = t;
+        if (btn) btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+      }
+      var t = null; try { t = localStorage.getItem(KEY); } catch (e) {}
+      apply(t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light"));
+      if (btn) btn.addEventListener("click", function () {
+        var next = root.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        apply(next);   // the storage event flips the iframes; this page flips here
+      });
+      window.addEventListener("storage", function (e) {
+        if (e.key !== KEY) return;
+        var v = e.newValue;
+        apply(v === "dark" || v === "light" ? v : (sysDark() ? "dark" : "light"));
+      });
+    })();
+  </script>
+  <script src="quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh" data-lang="zh" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>器件匹配 — 实验 07 交互式实验</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="device-match.css">
+<script>
+try { var __t = localStorage.getItem("site-theme"); if (__t === "dark" || __t === "light") document.documentElement.dataset.theme = __t; } catch (e) {}
+window.addEventListener("storage", function (e) { if (e.key === "site-theme") document.documentElement.dataset.theme = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : ""; });
+</script>
+<style>
+.site-chrome{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center;padding:.5rem 1rem;border-bottom:1px solid var(--border);background:var(--surface);font-size:.92rem}
+.site-chrome a{color:var(--muted);text-decoration:none}
+.site-chrome a:hover{color:var(--accent)}
+.site-chrome .brand{color:var(--ink);font-weight:600}
+.site-chrome .langs{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-left:auto}
+.site-chrome .langs a{padding:.15rem .7rem;min-width:2.6rem;text-align:center}
+.site-chrome .langs a.on{background:var(--ink);color:var(--bg)}
+</style>
+</head>
+<body>
+  <!-- Self-contained Lab 07 browser lab (Gate 0 section 1): no shared chrome, no shared
+       action bar — only this folder's own css/js/instances. Language: ?lang=en|fr|zh. -->
+  <nav class="site-chrome" aria-label="语言">
+  <a class="brand" href="../../index.html">面向 EDA 的 LVS · 实验 07</a>
+  <a href="../../index.html">实验 07 主页</a>
+  <a href="../../index.html#lessons">动画课程</a>
+  <span class="langs" role="group" aria-label="语言">
+    <a href="../../../tools/device-match/index.html" data-lang="en">EN</a>
+    <a href="../../../fr/tools/device-match/index.html" data-lang="fr">FR</a>
+    <a href="index.html" data-lang="zh" class="on">中文</a>
+  </span>
+</nav>
+<div id="lab-root"></div>
+  <script type="module" src="device-match.js"></script>
+<footer class="site-footer" style="padding:1rem;border-top:1px solid var(--border);color:var(--muted);font-size:.85rem">实验 07 · 器件匹配 — 属于 <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> 的 LVS 课程（CC BY 4.0）。</footer>
+</body>
+</html>

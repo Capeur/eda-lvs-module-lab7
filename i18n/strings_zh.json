@@ -1,0 +1,96 @@
+{
+ "lang": "zh",
+ "title": "实验 07 — 器件匹配 · 面向 EDA 的 LVS",
+ "description": "面向 EDA 的 LVS 课程的实验 07：器件匹配（绑定 + 类型一致），通过五个简短的动画课程讲述，配有交互式浏览器实验、Python 检查器和测验。",
+ "crumb": "面向 EDA 的 LVS · <strong>实验 07</strong>",
+ "toc_label": "本页内容",
+ "langs_label": "语言",
+ "nav_lessons": "课程",
+ "nav_lab": "交互式实验",
+ "nav_implement": "实现",
+ "nav_quiz": "测验",
+ "nav_transcript": "转录文本",
+ "theme_dark": "深色",
+ "theme_light": "浅色",
+ "theme_label": "切换浅色 / 深色主题",
+ "theme_toggle_title": "浅色 / 深色主题（会记住选择；也应用于课程和实验）",
+ "eyebrow": "实验 07 · 器件匹配",
+ "h1": "器件匹配",
+ "lead": "两个器件可以共享同一个绑定名称，却仍然是不同的种类。在实验 06 中，你把每个版图器件绑定到一个原理图名称——但绑定只是一种声明。本实验逐对验证这个声明：每一对绑定的器件在类型上是否一致？五个简短的动画课程讲述这个故事，然后浏览器实验让你自己运行匹配。",
+ "lessons_h2": "动画课程",
+ "lessons_intro": "五个简短的课程，在浏览器中实时绘制并由语音讲述。下一个会自动开始；出现问题时暂停并猜一猜。语音跟随本页的语言，每段课程下方的字幕菜单还提供其他语言和中文。",
+ "lessons_title": "动画课程",
+ "part_titles": [
+  "绑定只是一种声明",
+  "类型检查：在反相器上演练",
+  "翻转的那一对",
+  "码点顺序",
+  "判定从不检查什么"
+ ],
+ "lab_h2": "交互式实验",
+ "lab_img_alt": "器件匹配浏览器实验：原理图和版图器件卡片、绑定表和挑战步骤条",
+ "lab_intro": "就在浏览器中运行它、玩转它：",
+ "lab_items": [
+  "选择一个挑战步骤，按目标行的要求完成构建——翻转一个类型徽章、编辑绑定表——然后点击「运行匹配」。",
+  "九个挑战检查你所构建的内容：精确的绑定表或翻转的类型，加上本次运行的判定和计数器（典型反相器上 2 个匹配 / 0 个不匹配）。",
+  "用步进器逐对浏览判定，阅读完整的追踪表，并观看实时规则徽章（绑定、类型、未绑定）。",
+  "自己试试边界情况：空表是有效的（0/0），未绑定器件被忽略，悬空引用会以清晰的错误停止运行。"
+ ],
+ "lab_outro": "页面加载、步骤点击、预设或学习揭示都不会通过任何挑战——只有你自己的构建、由你运行，才有效。运行之后再编辑会取消该次运行的判定。",
+ "lab_btn": "打开实验",
+ "impl_h2": "实现（路径 A）",
+ "impl_intro": "自己编写 <code>validate_binding</code> 和 <code>match_devices</code>，依据书面规则 R1–R7，并用黄金值检验它们。下面的命令在<a href=\"https://github.com/yongfu-li/eda-learning\">课程仓库</a>中运行，位置为 <code>courses/learn_lvs/module03-01-device-match/</code>。",
+ "files": [
+  [
+   "examples/tiny_lvs.json",
+   "典型的微型反相器：原理图、版图和绑定表"
+  ],
+  [
+   "examples/match_devices_check.py",
+   "黄金值自查；--impl 检查你的代码，--vs-node 与 JavaScript 比较"
+  ],
+  [
+   "examples/match_node.mjs",
+   "同一个匹配器的 JavaScript 版本（供 --vs-node 使用）"
+  ],
+  [
+   "examples/type_flip.json",
+   "一个被翻转的类型把匹配变成不匹配（1/1）"
+  ],
+  [
+   "examples/sort_order.json",
+   "四对：码点顺序，而非文件顺序（3/1，A0 排第一）"
+  ],
+  [
+   "examples/unbound_device.json",
+   "未绑定器件被忽略——计数器与 tiny_lvs 相同"
+  ],
+  [
+   "examples/empty_binding.json",
+   "空绑定表是有效的：0/0，没有错误"
+  ],
+  [
+   "examples/dangling_layout.json",
+   "悬空的版图引用：指名 X9 的清晰错误"
+  ],
+  [
+   "examples/dangling_schematic.json",
+   "悬空的原理图引用：指名 mn9 的清晰错误"
+  ]
+ ],
+ "quiz_h2": "测验",
+ "quiz_intro": "关于本实验的 {n} 个快速问题。每题选一个答案，然后检查。",
+ "quiz_check": "检查我的答案",
+ "quiz_reset": "重置",
+ "quiz_pass": "通过",
+ "quiz_fail": "再试一次",
+ "quiz_true": "对",
+ "quiz_false": "错",
+ "transcript_summary": "完整叙述转录文本",
+ "footer": "面向 EDA 的 LVS 课程的实验 07，来自 <a href=\"https://github.com/yongfu-li/eda-learning\">EDA Algorithms Platform</a>（CC BY 4.0）。评审构建，尚未合并进课程仓库。",
+ "lab_title": "器件匹配 — 实验 07 交互式实验",
+ "lab_brand": "面向 EDA 的 LVS · 实验 07",
+ "lab_nav_home": "实验 07 主页",
+ "lab_nav_lessons": "动画课程",
+ "lab_footer": "实验 07 · 器件匹配 — 属于 <a href=\"https://github.com/yongfu-li/eda-learning\">EDA Algorithms Platform</a> 的 LVS 课程（CC BY 4.0）。"
+}

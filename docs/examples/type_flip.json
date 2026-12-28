@@ -1,0 +1,18 @@
+{
+  "notes": "Idea: the type check flips a bound pair. X1 is bound to mp1 (the Lab 06 name binding) but its layout type is nmos, not pmos — a name-only match would wrongly pass it. Golden: count=1, mismatchCount=1.",
+  "schematic": {
+    "devices": [
+      { "id": "mn1", "type": "nmos", "pins": { "G": "a", "D": "y", "S": "vss" } },
+      { "id": "mp1", "type": "pmos", "pins": { "G": "a", "D": "y", "S": "vdd" } }
+    ]
+  },
+  "layout": {
+    "devices": [
+      { "id": "X0", "type": "nmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vss" } },
+      { "id": "X1", "type": "nmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vdd" } }
+    ]
+  },
+  "binding": {
+    "devices": { "X0": "mn1", "X1": "mp1" }
+  }
+}

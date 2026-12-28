@@ -1,0 +1,101 @@
+{
+  "module": "module03-01-device-match",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "Sur l'instance canonique tiny_lvs (X0→mn1, X1→mp1, types en accord), quelles sont les valeurs de count et mismatchCount ?",
+      "choices": [
+        "count=2, mismatchCount=0",
+        "count=1, mismatchCount=1",
+        "count=0, mismatchCount=2",
+        "count=4, mismatchCount=0"
+      ],
+      "answer": 0,
+      "explain": "Les deux paires liées s'accordent sur le type, donc les deux entrées vont dans matched[] : count = len(matched) = 2 et mismatchCount = len(mismatches) = 0 (résultat de référence du vérificateur pour tiny_lvs)."
+    },
+    {
+      "id": "q2",
+      "question": "Dans type_flip.json, X1 est lié à mp1 mais le type layout de X1 est nmos alors que mp1 est pmos. Quel est le verdict pour cette paire ?",
+      "choices": [
+        "Elle correspond — la liaison nomme déjà mp1",
+        "C'est un désaccord — les deux types sont en désaccord",
+        "Elle est ignorée — X1 n'a pas d'entrée de liaison",
+        "Elle lève une erreur"
+      ],
+      "answer": 1,
+      "explain": "Une liaison n'est qu'une affirmation. Le verdict est ok = (layout.type == schematic.type) = (nmos == pmos) = false, donc l'entrée va dans mismatches[] (résultat de référence du vérificateur pour type_flip)."
+    },
+    {
+      "id": "q3",
+      "question": "Toujours sur type_flip.json, quelles sont les valeurs de count et mismatchCount ?",
+      "choices": [
+        "count=2, mismatchCount=0",
+        "count=1, mismatchCount=1",
+        "count=1, mismatchCount=0",
+        "count=0, mismatchCount=2"
+      ],
+      "answer": 1,
+      "explain": "X0→mn1 est d'accord (matched), X1→mp1 est en désaccord (mismatches) : count = 1, mismatchCount = 1 (résultat de référence du vérificateur pour type_flip)."
+    },
+    {
+      "id": "q4",
+      "question": "Dans l'entrée de désaccord de type_flip.json pour X1→mp1, quel type le champ \"type\" de l'entrée enregistre-t-il ?",
+      "choices": [
+        "pmos — le type schéma de mp1",
+        "nmos — le type layout de X1",
+        "les deux types, côte à côte",
+        "aucun type du tout"
+      ],
+      "answer": 1,
+      "explain": "L'entrée est {layout, schematic, type, ok} et \"type\" est toujours le type du dispositif LAYOUT, même en cas de désaccord : l'entrée X1 enregistre nmos (résultat de référence du vérificateur pour type_flip)."
+    },
+    {
+      "id": "q5",
+      "question": "Dans sort_order.json, l'ordre du fichier de liaison est x1, X2, X10, A0. Quelle paire est traitée EN PREMIER ?",
+      "choices": [
+        "x1→mp2",
+        "X2→mn2",
+        "X10→mn1",
+        "A0→mp1"
+      ],
+      "answer": 3,
+      "explain": "Les paires sont traitées dans l'ordre des ids layout triés par point de code : A0 < X10 < X2 < x1 (les majuscules A et X se trient avant le x minuscule ; X10 < X2 parce que '1' < '2'), donc A0→mp1 est la première (résultat de référence du vérificateur pour sort_order)."
+    },
+    {
+      "id": "q6",
+      "question": "Toujours sur sort_order.json, quelles sont les valeurs de count et mismatchCount ?",
+      "choices": [
+        "count=4, mismatchCount=0",
+        "count=3, mismatchCount=1",
+        "count=2, mismatchCount=2",
+        "count=3, mismatchCount=0"
+      ],
+      "answer": 1,
+      "explain": "A0→mp1, X2→mn2 et x1→mp2 s'accordent sur le type ; X10 (pmos) → mn1 (nmos) est en désaccord : count = 3, mismatchCount = 1 (résultat de référence du vérificateur pour sort_order)."
+    },
+    {
+      "id": "q7",
+      "question": "Dans unbound_device.json, le dispositif layout X2 et le dispositif schéma mn2 n'ont pas d'entrée de liaison. Où apparaissent-ils dans le résultat ?",
+      "choices": [
+        "Dans matched[]",
+        "Dans mismatches[]",
+        "Nulle part — les dispositifs non liés sont ignorés",
+        "Ils lèvent une erreur"
+      ],
+      "answer": 2,
+      "explain": "Seules les paires liées sont vérifiées. Les dispositifs non liés ne sont ni correspondants, ni désaccords, ni comptés — le résultat est identique à tiny_lvs : count=2, mismatchCount=0 (résultat de référence du vérificateur pour unbound_device)."
+    },
+    {
+      "id": "q8",
+      "question": "Dans dangling_layout.json, la liaison référence X9, qui n'existe pas dans le layout. Que fait une implémentation correcte ?",
+      "choices": [
+        "Elle plante avec un KeyError brut",
+        "Elle saute la paire X9 et fait correspondre les paires restantes",
+        "Elle compte X9 comme un désaccord",
+        "Elle lève une ValueError propre nommant 'X9' avant de produire le moindre verdict"
+      ],
+      "answer": 3,
+      "explain": "Les liaisons sont validées en amont : la première référence pendante lève ValueError(\"binding references unknown layout device 'X9'\") — une erreur propre qui nomme l'id, jamais un plantage brut, et aucun résultat partiel (résultat de référence du vérificateur pour dangling_layout)."
+    }
+  ]
+}

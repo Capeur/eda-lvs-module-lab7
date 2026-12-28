@@ -1,0 +1,18 @@
+{
+  "notes": "Idea: the schematic side of a bound pair is validated too. mn9 does not exist in the schematic. Golden: ValueError \"binding references unknown schematic device 'mn9'\".",
+  "schematic": {
+    "devices": [
+      { "id": "mn1", "type": "nmos", "pins": { "G": "a", "D": "y", "S": "vss" } },
+      { "id": "mp1", "type": "pmos", "pins": { "G": "a", "D": "y", "S": "vdd" } }
+    ]
+  },
+  "layout": {
+    "devices": [
+      { "id": "X0", "type": "nmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vss" } },
+      { "id": "X1", "type": "pmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vdd" } }
+    ]
+  },
+  "binding": {
+    "devices": { "X0": "mn9" }
+  }
+}

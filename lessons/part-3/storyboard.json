@@ -1,0 +1,543 @@
+{
+ "scene": "match",
+ "pageTitle": {
+  "en": "Lab 07 · Part 3: The flipped pair",
+  "fr": "Labo 07 · Partie 3 : La paire inversée",
+  "zh": "实验 07 · 第 3 部分：翻转的那一对"
+ },
+ "eyebrow": {
+  "en": "learn_lvs · Lab 07 device match · animated lesson",
+  "fr": "learn_lvs · Labo 07 correspondance des dispositifs · leçon animée",
+  "zh": "learn_lvs · 实验 07 器件匹配 · 动画课程"
+ },
+ "title": {
+  "en": "The flipped pair",
+  "fr": "La paire inversée",
+  "zh": "翻转的那一对"
+ },
+ "lede": {
+  "en": "Part 2 asked what a flipped type would do — now it happened. X1 is nmos but still bound to mp1 (pmos): watch the pair fail, see the entry the tool keeps for it, and predict the counters and the entry's type before they are revealed.",
+  "fr": "La partie 2 demandait ce que ferait un type inversé — maintenant c'est arrivé. X1 est nmos mais toujours lié à mp1 (pmos) : regardez la paire échouer, voyez l'entrée que l'outil garde pour elle, et prédisez les compteurs et le type de l'entrée avant leur révélation.",
+  "zh": "第 2 部分问过类型翻转会怎样——现在它发生了。X1 是 nmos，却仍绑定到 mp1（pmos）：观看这一对失败，看看工具为它保留的条目，并在计数器和条目的类型揭晓之前预测它们。"
+ },
+ "anchors": {
+  "layout": {
+   "slide": 17,
+   "en": "layout",
+   "fr": "layout",
+   "zh": "版图"
+  },
+  "pmos3": {
+   "slide": 17,
+   "en": "pmos",
+   "fr": "pmos",
+   "zh": "pmos",
+   "edge": "end"
+  },
+  "matched": {
+   "slide": 17,
+   "en": "matched",
+   "fr": "correspond",
+   "zh": "匹配了"
+  },
+  "did": {
+   "slide": 17,
+   "en": "did",
+   "fr": "correspond#1",
+   "zh": "没有"
+  },
+  "entryEnd": {
+   "slide": 18,
+   "en": "pair",
+   "fr": "paire",
+   "zh": "条目",
+   "edge": "end"
+  },
+  "type": {
+   "slide": 18,
+   "en": "type",
+   "fr": "type",
+   "zh": "type"
+  },
+  "binding": {
+   "slide": 19,
+   "en": "binding",
+   "fr": "liaison",
+   "zh": "绑定"
+  },
+  "name": {
+   "slide": 19,
+   "en": "name-only",
+   "fr": "nom",
+   "zh": "名字"
+  },
+  "guess": {
+   "slide": 20,
+   "en": "guess",
+   "fr": "devinez",
+   "zh": "猜"
+  }
+ },
+ "initial": {
+  "camera": "full",
+  "bind": 1,
+  "verdicts": 0,
+  "hl": [],
+  "dim": 1
+ },
+ "timeline": [
+  {
+   "at": "@layout",
+   "camera": "pair:X1",
+   "hl": [
+    "X1",
+    "mp1"
+   ]
+  },
+  {
+   "at": "@pmos3",
+   "dim": 0.25
+  },
+  {
+   "at": "@pmos3+2.9",
+   "dim": 1
+  },
+  {
+   "at": "@matched",
+   "verdicts": 1
+  },
+  {
+   "at": "@did",
+   "verdicts": 2,
+   "camera": "full",
+   "hl": []
+  },
+  {
+   "at": "@entryEnd",
+   "dim": 0.25
+  },
+  {
+   "at": "@entryEnd+2.9",
+   "dim": 1
+  },
+  {
+   "at": "@type",
+   "hl": [
+    "X1",
+    "mp1"
+   ]
+  },
+  {
+   "at": "@binding",
+   "hl": []
+  },
+  {
+   "at": "slide:20:end",
+   "dim": 0.25
+  }
+ ],
+ "show": [
+  {
+   "show": "counter",
+   "from": "@matched",
+   "to": "end"
+  }
+ ],
+ "widgets": {
+  "counter": {
+   "x": 36,
+   "y": 84
+  }
+ },
+ "overlays": [
+  {
+   "from": "start",
+   "to": "slide:18",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "**Mismatch**",
+    "fr": "**Désaccord**",
+    "zh": "**不匹配**"
+   }
+  },
+  {
+   "from": "slide:18",
+   "to": "slide:19",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "The entry tells the **truth**",
+    "fr": "L'entrée dit la **vérité**",
+    "zh": "条目说的是**真话**"
+   }
+  },
+  {
+   "from": "slide:19",
+   "to": "slide:20",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Only the **type** changed",
+    "fr": "Seul le **type** a changé",
+    "zh": "只有**类型**改变了"
+   }
+  },
+  {
+   "from": "slide:20",
+   "to": "end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Pause and **guess**",
+    "fr": "Pause et **devinez**",
+    "zh": "暂停并**猜一猜**"
+   },
+   "sub": {
+    "en": "{click X1 to flip its type back@guess}",
+    "fr": "{cliquez sur X1 pour rétablir son type@guess}",
+    "zh": "{点击 X1 恢复它的类型@guess}"
+   }
+  },
+  {
+   "from": "@type",
+   "to": "slide:19",
+   "x": 37,
+   "y": 16,
+   "type": "tag",
+   "text": {
+    "en": "type = nmos — the layout device's type",
+    "fr": "type = nmos — le type du dispositif du layout",
+    "zh": "type = nmos——版图器件的类型"
+   }
+  },
+  {
+   "from": "@name",
+   "to": "slide:20",
+   "x": 3,
+   "y": 72,
+   "type": "tag",
+   "text": {
+    "en": "a name-only check would pass this pair",
+    "fr": "le nom seul laisserait passer cette paire",
+    "zh": "只看名字的检查会放这一对通过"
+   }
+  },
+  {
+   "from": "@pmos3+0.7",
+   "to": "@pmos3+2.9",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "@entryEnd+0.7",
+   "to": "@entryEnd+2.9",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "slide:20:end+0.3",
+   "to": "end",
+   "type": "question"
+  }
+ ],
+ "questions": [
+  {
+   "at": "@pmos3+0.7",
+   "text": {
+    "en": "Before the verdicts appear, **predict both counters** — matched and mismatches.",
+    "fr": "Avant que les verdicts n'apparaissent, **prédisez les deux compteurs** — correspondances et désaccords.",
+    "zh": "在判定出现之前，**预测两个计数器**——匹配与不匹配。"
+   },
+   "hint": {
+    "en": "Read each bound pair's type badges — the arrows show the pairs.",
+    "fr": "Lisez les badges de type de chaque paire liée — les flèches montrent les paires.",
+    "zh": "阅读每一对绑定的类型徽章——箭头标示出各对。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "1 matched · 1 mismatch",
+      "fr": "1 correspondance · 1 désaccord",
+      "zh": "1 对匹配 · 1 个不匹配"
+     },
+     "reply": {
+      "en": "Right: X0 ↔ mn1 are both nmos and X1 ↔ mp1 differ — watch the verdicts land one by one.",
+      "fr": "Exact : X0 ↔ mn1 sont tous deux nmos et X1 ↔ mp1 diffèrent — regardez les verdicts tomber un par un.",
+      "zh": "正确：X0 ↔ mn1 都是 nmos，而 X1 ↔ mp1 不同——观看判定逐个落下。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X0"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "2 matched · 0 mismatches",
+      "fr": "2 correspondances · 0 désaccord",
+      "zh": "2 对匹配 · 0 个不匹配"
+     },
+     "reply": {
+      "en": "No: X1 is nmos but mp1 is pmos — that pair fails the type check.",
+      "fr": "Non : X1 est nmos mais mp1 est pmos — cette paire échoue à la vérification du type.",
+      "zh": "不对：X1 是 nmos 但 mp1 是 pmos——这一对通不过类型检查。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X1"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "0 matched · 2 mismatches",
+      "fr": "0 correspondance · 2 désaccords",
+      "zh": "0 对匹配 · 2 个不匹配"
+     },
+     "reply": {
+      "en": "No: X0's badge matches mn1's — both nmos — so that pair matches.",
+      "fr": "Non : le badge de X0 correspond à celui de mn1 — tous deux nmos — donc cette paire correspond.",
+      "zh": "不对：X0 的徽章与 mn1 的一致——都是 nmos——所以这一对匹配。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "mn1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "at": "@entryEnd+0.7",
+   "text": {
+    "en": "The failed pair's entry has one **type** field. Before it is shown, **predict its value**.",
+    "fr": "L'entrée de la paire en échec a un champ **type**. Avant qu'il ne soit montré, **prédisez sa valeur**.",
+    "zh": "失败的那一对的条目有一个 **type** 字段。在它显示之前，**预测它的值**。"
+   },
+   "hint": {
+    "en": "One field holds one device's type — recall whose, and read that device's badge.",
+    "fr": "Un champ contient le type d'un seul dispositif — rappelez-vous duquel, et lisez son badge.",
+    "zh": "一个字段只容纳一个器件的类型——回想一下是谁的，然后读那个器件的徽章。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "nmos",
+      "fr": "nmos",
+      "zh": "nmos"
+     },
+     "reply": {
+      "en": "Right: the entry records the layout device's type, and X1 is nmos — the next sentence confirms it.",
+      "fr": "Exact : l'entrée enregistre le type du dispositif du layout, et X1 est nmos — la phrase suivante le confirme.",
+      "zh": "正确：条目记录版图器件的类型，而 X1 是 nmos——下一句会确认这一点。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X1"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "pmos",
+      "fr": "pmos",
+      "zh": "pmos"
+     },
+     "reply": {
+      "en": "No: pmos is the schematic side's type — the entry records the layout device's own type.",
+      "fr": "Non : pmos est le type du côté schéma — l'entrée enregistre le type propre du dispositif du layout.",
+      "zh": "不对：pmos 是原理图一侧的类型——条目记录的是版图器件自己的类型。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "mp1"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "Both types",
+      "fr": "Les deux types",
+      "zh": "两种类型"
+     },
+     "reply": {
+      "en": "No: a single type field holds one value — the layout device's.",
+      "fr": "Non : un seul champ type ne contient qu'une valeur — celle du dispositif du layout.",
+      "zh": "不对：单个 type 字段只容纳一个值——版图器件的。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X1"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:20:end+0.3",
+  "text": {
+   "en": "Four bound pairs wait in a file, listed **x1, X2, X10, A0**. Which is checked **first**?",
+   "fr": "Quatre paires liées attendent dans un fichier, listées **x1, X2, X10, A0**. Laquelle est vérifiée **en premier** ?",
+   "zh": "一个文件中等待着四对绑定，列为 **x1、X2、X10、A0**。哪一对会被**首先**检查？"
+  },
+  "hint": {
+   "en": "The tool does not use the file order.",
+   "fr": "L'outil n'utilise pas l'ordre du fichier.",
+   "zh": "工具不使用文件顺序。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "x1 — first in the file",
+     "fr": "x1 — premier dans le fichier",
+     "zh": "x1——文件中的第一个"
+    },
+    "reply": {
+     "en": "No: file order is not used. Part 4 shows the real order.",
+     "fr": "Non : l'ordre du fichier n'est pas utilisé. La partie 4 montre le vrai ordre.",
+     "zh": "不对：不使用文件顺序。第 4 部分会展示真正的顺序。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "X0"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "A0",
+     "fr": "A0",
+     "zh": "A0"
+    },
+    "reply": {
+     "en": "Right: code-point order puts capital A first. Part 4 shows it.",
+     "fr": "Exact : l'ordre des points de code place le A majuscule en premier. La partie 4 le montre.",
+     "zh": "正确：码点顺序把大写 A 排在第一。第 4 部分会展示。"
+    },
+    "correct": true,
+    "reaction": {
+     "anim": {
+      "kind": "pulse",
+      "target": "X0"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "X10",
+     "fr": "X10",
+     "zh": "X10"
+    },
+    "reply": {
+     "en": "No: X10 sorts before X2, but not before A0. Part 4 shows the full order.",
+     "fr": "Non : X10 se trie avant X2, mais pas avant A0. La partie 4 montre l'ordre complet.",
+     "zh": "不对：X10 排在 X2 之前，但不排在 A0 之前。第 4 部分会展示完整顺序。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "X0"
+     }
+    }
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "Mismatch",
+    "fr": "Désaccord",
+    "zh": "不匹配"
+   }
+  },
+  {
+   "at": "slide:18",
+   "title": {
+    "en": "The entry",
+    "fr": "L'entrée",
+    "zh": "条目"
+   }
+  }
+ ],
+ "claims": [
+  {
+   "device": "mn1",
+   "side": "schematic",
+   "type": "nmos"
+  },
+  {
+   "device": "mp1",
+   "side": "schematic",
+   "type": "pmos"
+  },
+  {
+   "device": "X0",
+   "side": "layout",
+   "type": "nmos"
+  },
+  {
+   "device": "X1",
+   "side": "layout",
+   "type": "nmos"
+  },
+  {
+   "pair": "X0",
+   "ok": true,
+   "type": "nmos",
+   "schematic": "mn1"
+  },
+  {
+   "pair": "X1",
+   "ok": false,
+   "type": "nmos",
+   "schematic": "mp1"
+  },
+  {
+   "matched": 1,
+   "mismatches": 1
+  }
+ ],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.8
+ },
+ "pauses": [
+  {
+   "after": "@pmos3",
+   "sec": 3.0
+  },
+  {
+   "after": "@entryEnd",
+   "sec": 3.0
+  }
+ ],
+ "note": {
+  "en": "Part 3 of 5 (slides 17-20). Data: build/lessons/part-3/data/type_flip.json, emitted by examples/match_devices_check.py --json-dir (the type_flip instance: layout X1 is nmos but bound to mp1 (pmos); X0 -> mn1 unchanged; golden count=1, mismatchCount=1, and the mismatch entry's type is nmos — the layout device's). The engine recomputes the match from schematic+layout+binding with the course core's matchDevices rule (code-point sort on the layout id) and verifies the file's match block both ways. The binding arrows carry over from Part 2 (bind: 1 from the start). Two mid-part Pause & Predict checkpoints (standing UI requirements items 3-4), each a pre-reveal prediction inside a synthesized 3.0 s silence (card window 2.2 s, scene dimmed to 0.25 for exactly that window): q0 after slide 17 sentence 3 predicts both final counter values before sentences 6-9 reveal them (1 matched, 1 mismatch); q1 after slide 18 sentence 10 predicts the failed entry's type-field value before sentence 11 reveals it (nmos — the layout device's type). Curriculum gates: opens by answering Part 2's closing question (slide 17 narration); the Lab 06 binding table and the Part 2 type rule are referenced only, never re-taught (zero overlap); no Lab 08+ concept (pins, net compare, engine) appears anywhere — the Handoff hook belongs to Part 5; the closing question previews Part 4's code-point order, which Lab 07 owns.",
+  "fr": "Partie 3 sur 5 (diapositives 17-20). Données : build/lessons/part-3/data/type_flip.json, émis par examples/match_devices_check.py --json-dir (l'instance type_flip : le layout X1 est nmos mais lié à mp1 (pmos) ; X0 -> mn1 inchangé ; golden count=1, mismatchCount=1, et le type de l'entrée de désaccord est nmos — celui du dispositif du layout). Le moteur recalcule la correspondance à partir de schematic+layout+binding avec la règle matchDevices du cœur du cours (tri par points de code sur l'id du layout) et vérifie le bloc match du fichier dans les deux sens. Les flèches de liaison sont reprises de la partie 2 (bind: 1 dès le début). Deux points de contrôle Pause & Prédire en milieu de partie (exigences UI permanentes items 3-4), chacun une prédiction avant révélation dans un silence synthétisé de 3,0 s (fenêtre de carte 2,2 s, scène assombrie à 0,25 exactement pendant cette fenêtre) : q0 après la phrase 3 de la diapositive 17 prédit les deux valeurs finales des compteurs avant que les phrases 6-9 ne les révèlent (1 correspondance, 1 désaccord) ; q1 après la phrase 10 de la diapositive 18 prédit la valeur du champ type de l'entrée en échec avant que la phrase 11 ne la révèle (nmos — le type du dispositif du layout). Barrières de curriculum : s'ouvre en répondant à la question de clôture de la partie 2 (narration de la diapositive 17) ; la table de liaison du labo 06 et la règle de type de la partie 2 sont seulement référencées, jamais ré-enseignées (zéro chevauchement) ; aucun concept de labo 08+ (broches, comparaison de réseaux, moteur) n'apparaît nulle part — le crochet Handoff appartient à la partie 5 ; la question de clôture prévisualise l'ordre des points de code de la partie 4, que le labo 07 possède.",
+  "zh": "第 3 部分，共 5 部分（第 17-20 页）。数据：build/lessons/part-3/data/type_flip.json，由 examples/match_devices_check.py --json-dir 生成（type_flip 实例：版图 X1 是 nmos 但绑定到 mp1（pmos）；X0 -> mn1 不变；golden count=1、mismatchCount=1，且不匹配条目的 type 是 nmos——版图器件的类型）。引擎根据 schematic+layout+binding，用课程核心的 matchDevices 规则（按版图 id 的码点排序）重新计算匹配，并双向验证文件中的 match 块。绑定箭头沿用第 2 部分（从一开始即 bind: 1）。部分中段有两个“暂停并预测”检查点（UI 常设要求第 3-4 项），每个都是在一段合成的 3.0 秒静音中进行的揭晓前预测（卡片窗口 2.2 秒，场景恰好在该窗口内变暗到 0.25）：第 17 页第 3 句之后的 q0 预测两个计数器的最终值，然后第 6-9 句揭晓（1 对匹配，1 个不匹配）；第 18 页第 10 句之后的 q1 预测失败条目的 type 字段值，然后第 11 句揭晓（nmos——版图器件的类型）。课程门禁：以回答第 2 部分的收尾问题开场（第 17 页旁白）；实验 06 的绑定表和第 2 部分的类型规则只被引用，从不重新教授（零重叠）；任何地方都不出现实验 08+ 的概念（引脚、网络比较、引擎）——Handoff 钩子属于第 5 部分；收尾问题预告第 4 部分的码点顺序，而该顺序归实验 07 所有。"
+ }
+}

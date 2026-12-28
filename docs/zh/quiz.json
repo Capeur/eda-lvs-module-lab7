@@ -1,0 +1,101 @@
+{
+  "module": "module03-01-device-match",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "在典型的 tiny_lvs 实例上（X0→mn1、X1→mp1，类型一致），count 和 mismatchCount 分别是多少？",
+      "choices": [
+        "count=2, mismatchCount=0",
+        "count=1, mismatchCount=1",
+        "count=0, mismatchCount=2",
+        "count=4, mismatchCount=0"
+      ],
+      "answer": 0,
+      "explain": "两对绑定类型都一致，所以两个条目都进入 matched[]：count = len(matched) = 2，mismatchCount = len(mismatches) = 0（tiny_lvs 的检查器黄金值）。"
+    },
+    {
+      "id": "q2",
+      "question": "在 type_flip.json 中，X1 绑定到 mp1，但 X1 的版图类型是 nmos，而 mp1 是 pmos。这一对的判定是什么？",
+      "choices": [
+        "匹配——绑定已经命名了 mp1",
+        "不匹配——两种类型不一致",
+        "被忽略——X1 没有绑定条目",
+        "会抛出错误"
+      ],
+      "answer": 1,
+      "explain": "绑定只是一种声明。判定为 ok = (layout.type == schematic.type) = (nmos == pmos) = false，所以条目进入 mismatches[]（type_flip 的检查器黄金值）。"
+    },
+    {
+      "id": "q3",
+      "question": "仍然是 type_flip.json，count 和 mismatchCount 分别是多少？",
+      "choices": [
+        "count=2, mismatchCount=0",
+        "count=1, mismatchCount=1",
+        "count=1, mismatchCount=0",
+        "count=0, mismatchCount=2"
+      ],
+      "answer": 1,
+      "explain": "X0→mn1 一致（匹配），X1→mp1 不一致（不匹配）：count = 1，mismatchCount = 1（type_flip 的检查器黄金值）。"
+    },
+    {
+      "id": "q4",
+      "question": "在 type_flip.json 中 X1→mp1 的不匹配条目里，条目的 \"type\" 字段记录的是哪种类型？",
+      "choices": [
+        "pmos——mp1 的原理图类型",
+        "nmos——X1 的版图类型",
+        "两种类型，并排显示",
+        "完全没有类型"
+      ],
+      "answer": 1,
+      "explain": "条目是 {layout, schematic, type, ok}，\"type\" 始终是版图器件的类型，不一致时也如此：X1 的条目记录 nmos（type_flip 的检查器黄金值）。"
+    },
+    {
+      "id": "q5",
+      "question": "在 sort_order.json 中，绑定文件的顺序是 x1、X2、X10、A0。哪一对最先被处理？",
+      "choices": [
+        "x1→mp2",
+        "X2→mn2",
+        "X10→mn1",
+        "A0→mp1"
+      ],
+      "answer": 3,
+      "explain": "各对按码点排序后的版图 id 顺序处理：A0 < X10 < X2 < x1（大写 A 和 X 排在小写 x 之前；X10 < X2 因为 '1' < '2'），所以 A0→mp1 排第一（sort_order 的检查器黄金值）。"
+    },
+    {
+      "id": "q6",
+      "question": "仍然是 sort_order.json，count 和 mismatchCount 分别是多少？",
+      "choices": [
+        "count=4, mismatchCount=0",
+        "count=3, mismatchCount=1",
+        "count=2, mismatchCount=2",
+        "count=3, mismatchCount=0"
+      ],
+      "answer": 1,
+      "explain": "A0→mp1、X2→mn2 和 x1→mp2 类型一致；X10（pmos）→ mn1（nmos）不一致：count = 3，mismatchCount = 1（sort_order 的检查器黄金值）。"
+    },
+    {
+      "id": "q7",
+      "question": "在 unbound_device.json 中，版图器件 X2 和原理图器件 mn2 没有绑定条目。它们在结果中出现在哪里？",
+      "choices": [
+        "在 matched[] 中",
+        "在 mismatches[] 中",
+        "无处出现——未绑定器件被忽略",
+        "它们会抛出错误"
+      ],
+      "answer": 2,
+      "explain": "只检查绑定的对。未绑定器件不匹配、不属于不匹配、也不计数——结果与 tiny_lvs 完全相同：count=2，mismatchCount=0（unbound_device 的检查器黄金值）。"
+    },
+    {
+      "id": "q8",
+      "question": "在 dangling_layout.json 中，绑定引用了 X9，而版图中不存在 X9。正确的实现会做什么？",
+      "choices": [
+        "以原始的 KeyError 崩溃",
+        "跳过 X9 这一对，匹配其余的对",
+        "把 X9 计为不匹配",
+        "在产生任何判定之前抛出指名 'X9' 的清晰 ValueError"
+      ],
+      "answer": 3,
+      "explain": "绑定会提前验证：第一个悬空引用抛出 ValueError(\"binding references unknown layout device 'X9'\")——一个指名 id 的清晰错误，绝不是原始崩溃，也没有部分结果（dangling_layout 的检查器黄金值）。"
+    }
+  ]
+}

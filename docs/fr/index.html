@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr" data-lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Labo 07 — Correspondance des dispositifs · LVS for EDA</title>
+  <meta name="description" content="Labo 07 du cours LVS for EDA : la correspondance des dispositifs (liaison + accord sur le type) racontée en cinq courtes leçons animées, avec un laboratoire interactif dans le navigateur, un vérificateur Python et un quiz.">
+  <link rel="alternate" hreflang="en" href="../index.html">
+  <link rel="alternate" hreflang="fr" href="index.html">
+  <link rel="alternate" hreflang="zh" href="../zh/index.html">
+  <link rel="preload" href="../fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../page.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <span class="crumb">LVS for EDA · <strong>Labo 07</strong></span>
+      <nav class="toc" aria-label="Sur cette page">
+        <a href="#lessons">Leçons</a>
+        <a href="#lab">Laboratoire interactif</a>
+        <a href="#implement">Implémenter</a>
+        <a href="#quiz">Quiz</a>
+        <a href="#transcript">Transcription</a>
+      </nav>
+      <div class="controls">
+        <nav class="langs" aria-label="Langue">
+          <a href="../index.html" data-lang="en" class="" hreflang="en" lang="en">EN</a>
+          <a href="index.html" data-lang="fr" class="on" hreflang="fr" lang="fr">FR</a>
+          <a href="../zh/index.html" data-lang="zh" class="" hreflang="zh" lang="zh">中文</a>
+        </nav>
+        <button type="button" id="theme-toggle" class="theme-toggle" data-dark="Sombre" data-light="Clair" aria-label="Changer le thème clair / sombre" title="Thème clair / sombre (mémorisé ; s'applique aussi aux leçons et au labo)">Sombre</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <p class="eyebrow">Labo 07 · Correspondance des dispositifs</p>
+        <h1>Correspondance des dispositifs</h1>
+        <p class="lead">Deux dispositifs peuvent partager un nom lié et être pourtant de nature différente. Au labo 06, vous avez lié chaque dispositif du layout à un nom du schéma — mais une liaison n'est qu'une affirmation. Ce labo vérifie cette affirmation paire par paire : chaque paire liée s'accorde-t-elle sur le type de dispositif ? Cinq courtes leçons animées racontent l'histoire, puis le laboratoire du navigateur vous laisse lancer la correspondance vous-même.</p>
+      </div>
+    </div>
+
+    <section id="lessons">
+    <div class="wrap wrap-wide">
+      <div class="card lessons-head">
+        <h2>Leçons animées</h2>
+        <p>Cinq courtes leçons, dessinées en direct dans le navigateur et racontées par une voix. La suivante démarre toute seule ; faites une pause et devinez quand une question apparaît. La voix suit la langue de cette page, et le menu de sous-titres sous chaque leçon propose aussi les autres langues et le chinois.</p>
+      </div>
+      <div class="card lessons-card">
+        <iframe class="lesson-player" src="lessons/index.html" title="Leçon animée" allow="autoplay; fullscreen; screen-wake-lock" allowfullscreen style="width:100%;border:0;min-height:700px"></iframe>
+      </div>
+      <script>
+addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height"
+      && !document.documentElement.classList.contains("pseudo-fs")
+      && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches) f.style.height = e.data.h + 16 + "px"; });
+  addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+    if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== "lesson-pseudo-fs") return;
+    const on = !!e.data.active;
+    document.documentElement.classList.toggle("pseudo-fs", on);
+    f.classList.toggle("pseudo-fs", on); });
+      </script>
+    </div>
+  </section>
+
+    <div class="wrap">
+    <section id="lab">
+      <h2>Laboratoire interactif</h2>
+      <div class="card lab-grid">
+        <a href="tools/device-match/index.html"><img src="img/lab-starter.webp" loading="lazy" alt="Le laboratoire navigateur de correspondance des dispositifs : les cartes de dispositifs du schéma et du layout, la table de liaison et la barre d&#x27;étapes des défis"></a>
+        <div>
+          <p>Lancez-le et jouez avec, directement dans le navigateur :</p>
+          <ul>
+            <li>Choisissez une étape de défi, construisez ce que demande sa ligne d&#x27;objectif — inversez un badge de type, modifiez la table de liaison — puis cliquez sur Lancer la correspondance.</li>
+<li>Neuf défis vérifient ce que vous avez construit : la table de liaison exacte ou les types inversés, plus les verdicts et les compteurs de l&#x27;exécution (2 correspondances / 0 désaccord sur l&#x27;onduleur canonique).</li>
+<li>Parcourez les verdicts paire par paire avec le pas-à-pas, lisez la table de trace complète, et regardez les badges de règles en direct (liaison, types, non liés).</li>
+<li>Essayez les cas limites vous-même : une table vide est valide (0/0), un dispositif non lié est ignoré, une référence pendante arrête l&#x27;exécution avec une erreur propre.</li>
+          </ul>
+          <p>Rien ne passe au chargement de la page, depuis un clic d'étape, depuis un préréglage ou depuis la révélation d'étude — seule votre propre construction, lancée par vous, compte. Modifier après une exécution annule les verdicts de cette exécution.</p>
+          <div class="btns"><a class="btn primary" href="tools/device-match/index.html">Ouvrir le labo</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="implement">
+      <h2>Implémenter (parcours A)</h2>
+      <p>Écrivez <code>validate_binding</code> et <code>match_devices</code> vous-même, à partir des règles écrites R1–R7, et vérifiez-les contre les résultats de référence. Les commandes ci-dessous s'exécutent dans le <a href="https://github.com/yongfu-li/eda-learning">dépôt du cours</a>, depuis <code>courses/learn_lvs/module03-01-device-match/</code>.</p>
+      <div class="files">
+        <a href="../examples/tiny_lvs.json" download><code>tiny_lvs.json</code><small>Le petit onduleur canonique : schéma, layout et table de liaison</small></a>
+<a href="../examples/match_devices_check.py" download><code>match_devices_check.py</code><small>Auto-vérification de référence ; --impl vérifie votre code, --vs-node compare avec JavaScript</small></a>
+<a href="../examples/match_node.mjs" download><code>match_node.mjs</code><small>Le même module de correspondance en JavaScript (utilisé par --vs-node)</small></a>
+<a href="../examples/type_flip.json" download><code>type_flip.json</code><small>Un type inversé transforme une correspondance en désaccord (1/1)</small></a>
+<a href="../examples/sort_order.json" download><code>sort_order.json</code><small>Quatre paires : ordre des points de code, pas ordre du fichier (3/1, A0 en premier)</small></a>
+<a href="../examples/unbound_device.json" download><code>unbound_device.json</code><small>Les dispositifs non liés sont ignorés — mêmes compteurs que tiny_lvs</small></a>
+<a href="../examples/empty_binding.json" download><code>empty_binding.json</code><small>Une table de liaison vide est valide : 0/0, pas d&#x27;erreur</small></a>
+<a href="../examples/dangling_layout.json" download><code>dangling_layout.json</code><small>Une référence layout pendante : erreur propre nommant X9</small></a>
+<a href="../examples/dangling_schematic.json" download><code>dangling_schematic.json</code><small>Une référence schéma pendante : erreur propre nommant mn9</small></a>
+      </div>
+      <div class="card md">
+        <h1>Exemples — correspondance des dispositifs (learn_lvs Lab 07)</h1>
+<h2>Objectif</h2>
+<blockquote>
+<p><strong>Pont (depuis le Lab 06) :</strong> au Lab 06, vous avez lié chaque dispositif du layout à un nom du schéma — mais une
+liaison n'est qu'une affirmation. Le Lab 07 la vérifie : chaque paire liée s'accorde-t-elle sur le type de dispositif ?</p>
+</blockquote>
+<p>Étant donnés les dispositifs du schéma, les dispositifs du layout et la table de liaison (construite au Lab 06), décider pour
+chaque <strong>paire liée</strong> si les deux dispositifs s'accordent sur le <strong>type</strong>, et produire la partition <code>matched[]</code> /
+<code>mismatches[]</code> avec ses compteurs. Une liaison n'est qu'une affirmation — ce module la vérifie.</p>
+<p>Périmètre (carte du curriculum) : la construction du graphe et la table de liaison elle-même appartiennent aux labs précédents ; toute
+comparaison de connectivité après la correspondance appartient à un lab ultérieur et est hors périmètre ici.</p>
+<h2>API</h2>
+<pre><code class="language-python">validate_binding(data)  # -&gt; None, ou lève ValueError avec le message R5 exact
+match_devices(data)     # -&gt; {&quot;matched&quot;: [entry, ...], &quot;mismatches&quot;: [entry, ...],
+                         #     &quot;count&quot;: int, &quot;mismatch_count&quot;: int}
+</code></pre>
+<ul>
+<li><code>data</code> est le dict d'instance chargé depuis un fichier <code>examples/*.json</code> (même convention d'appel que
+  <code>courses/learn_lvs/common/solvers.py</code>, pour que vous puissiez comparer).</li>
+<li><code>entry = {"layout": str, "schematic": str, "type": str, "ok": bool}</code> — exactement ces quatre clés.
+  <code>"type"</code> est le type du dispositif <strong>layout</strong>, même quand les deux types sont en désaccord.</li>
+<li><code>"mismatchCount"</code> est aussi accepté ; le format fil (<code>--json</code>) l'écrit toujours en camelCase.</li>
+<li>Lève <code>ValueError</code> avec le message R5 exact sur les références pendantes ou une table de liaison manquante.</li>
+</ul>
+<h2>Les règles (écrites exactement)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Règle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>Les paires liées sont traitées dans l'<strong>ordre des ids layout triés par point de code</strong> (Python <code>sorted()</code>) : jamais l'ordre du fichier, jamais une collation locale/numérique, jamais un tri de paires transformées en chaînes. <code>["X0","x1","A","a"]</code> → <code>["A","X0","a","x1"]</code> ; <code>["X1","X10","X2"]</code> → <code>["X1","X10","X2"]</code> ; <code>["X1","X1+"]</code> → <code>["X1","X1+"]</code> (un préfixe se trie en premier) ; les ids astraux se trient par vrai point de code, pas par unités de code UTF-16.</td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>ok = (layout.type == schematic.type)</code> ; l'entrée enregistre le type <strong>layout</strong>. Une liaison par le nom seul n'est <strong>pas</strong> une correspondance.</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>Les entrées <code>ok</code> vont dans <code>matched[]</code>, les autres dans <code>mismatches[]</code>, chacune dans l'ordre de traitement ; <code>count = len(matched)</code>, <code>mismatchCount = len(mismatches)</code>.</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Les dispositifs <strong>sans entrée de liaison sont ignorés</strong> — ni correspondants, ni désaccords, ni comptés.</td>
+</tr>
+<tr>
+<td>R5</td>
+<td><strong>Validation en amont</strong> : la première référence pendante (ordre des points de code, id layout vérifié en premier) lève <code>ValueError("binding references unknown layout device '&lt;id&gt;'")</code> / <code>("... unknown schematic device '&lt;id&gt;'")</code> ; une table de liaison manquante lève <code>ValueError("missing binding.devices table")</code> ; une table présente mais vide <code>{}</code> est valide et correspond à 0/0. Jamais un <code>KeyError</code>/<code>TypeError</code> brut.</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Le document fil <code>--json</code> transporte <strong>exactement</strong> les clés de la scène match (<code>{schematic, layout, binding, match}</code> ; cartes <code>{id, type, pins}</code> ; <code>binding {devices}</code> seulement ; <code>match {matched, mismatches, count, mismatchCount}</code> ; entrées <code>{layout, schematic, type, ok}</code>). Chaque clé est toujours présente — les valeurs absentes sont des <code>null</code> explicites ou des conteneurs vides, jamais supprimées. Les cartes gardent l'ordre du fichier ; les clés de binding sont émises triées par point de code. Périmètre match uniquement.</td>
+</tr>
+<tr>
+<td>R7</td>
+<td><strong>Déterministe</strong> : aucun PRNG nulle part ; Python et le jumeau JS sont d'accord à 0-DELTA près (<code>--vs-node</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2>Pseudo-code</h2>
+<pre><code class="language-text">valider chaque entrée binding.devices en amont                    # R5
+pour chaque id layout L dans les clés binding.devices triées par point de code :  # R1
+    S   ← binding.devices[L]
+    ok  ← (layout[L].type == schematic[S].type)                  # R2
+    entry ← {layout: L, schematic: S, type: layout[L].type, ok: ok}
+    ajouter entry à matched si ok sinon à mismatches             # R3
+count ← len(matched);  mismatchCount ← len(mismatches)           # R3
+les dispositifs sans entrée de liaison n'apparaissent jamais     # R4
+</code></pre>
+<h2>Tables de référence</h2>
+<p>Collées depuis <code>python3 examples/match_devices_check.py --show</code> (chaque nombre ci-dessous vient du
+vérificateur ; régénérez avec <code>--dump-goldens</code> après un changement de règle délibéré).</p>
+<h3>Instances de fichiers (<code>examples/*.json</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Instance</th>
+<th>Ordre de traitement (R1)</th>
+<th>Résultat de référence</th>
+<th>Pourquoi c'est important</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tiny_lvs.json</code></td>
+<td>X0, X1</td>
+<td>matched : X0→mn1 (nmos, ok), X1→mp1 (pmos, ok) ; <strong>count=2, mismatchCount=0</strong></td>
+<td>L'onduleur canonique : les deux paires liées s'accordent sur le type.</td>
+</tr>
+<tr>
+<td><code>type_flip.json</code></td>
+<td>X0, X1</td>
+<td>matched : X0→mn1 (nmos, ok) ; mismatches : X1→mp1 (<strong>type=nmos</strong>, ok=false) ; <strong>count=1, mismatchCount=1</strong></td>
+<td>La vérification du type fait basculer une paire liée — une correspondance par le nom seul laisserait passer X1→mp1 à tort. L'entrée enregistre le type <strong>layout</strong> (nmos), pas le pmos de mp1.</td>
+</tr>
+<tr>
+<td><code>sort_order.json</code></td>
+<td>ordre du fichier x1, X2, X10, A0 → <strong>A0, X10, X2, x1</strong></td>
+<td>matched : A0→mp1, X2→mn2, x1→mp2 ; mismatches : X10→mn1 (pmos vs nmos) ; <strong>count=3, mismatchCount=1</strong></td>
+<td>L'ordre des points de code, pas l'ordre du fichier : <code>A0</code> &lt; <code>X10</code> &lt; <code>X2</code> &lt; <code>x1</code> (<code>A</code>&lt;<code>X</code>&lt;<code>x</code> ; <code>X10</code>&lt;<code>X2</code> parce que <code>1</code>&lt;<code>2</code>).</td>
+</tr>
+<tr>
+<td><code>unbound_device.json</code></td>
+<td>X0, X1</td>
+<td>identique à tiny_lvs : <strong>count=2, mismatchCount=0</strong></td>
+<td>Le layout X2 et le schéma mn2 n'ont pas d'entrée de liaison — ils n'apparaissent nulle part (R4).</td>
+</tr>
+<tr>
+<td><code>empty_binding.json</code></td>
+<td>(aucun)</td>
+<td>matched=[], mismatches=[], <strong>count=0, mismatchCount=0</strong></td>
+<td>Une table présente mais vide est valide : zéro paire liée correspond à 0/0.</td>
+</tr>
+<tr>
+<td><code>dangling_layout.json</code></td>
+<td>X0, X9</td>
+<td><strong>ValueError propre : <code>binding references unknown layout device 'X9'</code></strong></td>
+<td>La validation en amont nomme l'id pendant ; aucun verdict n'est produit du tout (R5).</td>
+</tr>
+<tr>
+<td><code>dangling_schematic.json</code></td>
+<td>X0</td>
+<td><strong>ValueError propre : <code>binding references unknown schematic device 'mn9'</code></strong></td>
+<td>Le côté schéma d'une paire est aussi validé (R5).</td>
+</tr>
+</tbody>
+</table>
+<h3>Sondes du comparateur (sondes de code dans le vérificateur — tests de régression pour R1/R5/R6)</h3>
+<table>
+<thead>
+<tr>
+<th>Sonde</th>
+<th>Référence</th>
+<th>Pourquoi c'est important</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mixed_case_sort</code></td>
+<td>ordre <strong>A, X0, a, x1</strong> ; count=4</td>
+<td>L'ordre des points de code place les majuscules avant les minuscules — une collation locale donne un autre ordre (Gate 0 D1).</td>
+</tr>
+<tr>
+<td><code>prefix_keys</code></td>
+<td>ordre <strong>X1, X10, X2</strong> ; count=3</td>
+<td>Un préfixe se trie avant son extension ; ensuite <code>1</code> &lt; <code>2</code>.</td>
+</tr>
+<tr>
+<td><code>prefix_pair_sort</code></td>
+<td>ordre <strong>X1, X1+</strong> ; count=2</td>
+<td>Tri de clés, pas tri de paires transformées en chaînes : trier <code>"X1+,mp1"</code> vs <code>"X1,mn1"</code> comme des chaînes les inverserait (<code>+</code> &lt; <code>,</code>).</td>
+</tr>
+<tr>
+<td><code>astral_codepoint</code></td>
+<td>ordre <strong>X\uE000, X\U0001F600</strong> ; count=2</td>
+<td>Les vrais points de code (0xE000 &lt; 0x1F600) ; l'ordre par unités de code UTF-16 les inverserait.</td>
+</tr>
+<tr>
+<td><code>type_mismatch</code></td>
+<td>mismatches : X0→mn1 (<strong>type=pmos</strong>, ok=false) ; <strong>count=1, mismatchCount=1</strong></td>
+<td>En cas de désaccord, l'entrée enregistre quand même le type <strong>layout</strong> (R2).</td>
+</tr>
+<tr>
+<td><code>null_pin_wire</code></td>
+<td>match inchangé (count=2, mismatchCount=0) ; le fil garde <code>"G": null</code></td>
+<td>Les valeurs absentes restent des <strong>null explicites</strong> sur le fil — jamais une clé supprimée (R6, politique Gate 0 D2/D3).</td>
+</tr>
+<tr>
+<td><code>missing_binding</code></td>
+<td><strong>ValueError propre : <code>missing binding.devices table</code></strong></td>
+<td>Aucune section <code>binding</code> du tout — une erreur propre, pas un plantage brut (R5).</td>
+</tr>
+<tr>
+<td><code>missing_devices_key</code></td>
+<td><strong>ValueError propre : <code>missing binding.devices table</code></strong></td>
+<td><code>binding</code> présent mais sans <code>devices</code> — même erreur propre (R5).</td>
+</tr>
+</tbody>
+</table>
+<h2>Essayez ceci</h2>
+<pre><code class="language-bash">python3 examples/match_devices_check.py                  # chaque instance + sonde, impl de référence
+python3 examples/match_devices_check.py --show           # les règles + chaque table de référence
+python3 examples/match_devices_check.py --instance examples/type_flip.json
+python3 examples/match_devices_check.py --impl my_match.py                        # vérifie VOS fonctions
+python3 examples/match_devices_check.py --impl examples/ok_impl.py                 # impl correcte : tout PASS
+python3 examples/match_devices_check.py --impl examples/wrong/wrong_name_only.py    # doit ÉCHOUER
+python3 examples/match_devices_check.py --vs-node        # jumeau JS vs Python : 0-DELTA, en direct
+python3 examples/match_devices_check.py --json           # le fichier de données de la scène match (storyboard.md)
+python3 examples/match_devices_check.py --json --instance examples/dangling_layout.json
+#   -&gt; stderr: match: binding references unknown layout device 'X9'   (exit 1)
+python3 examples/match_devices_check.py --json-dir /tmp/lvs-bundle   # fichiers de scène + traces.json + seeds.json
+</code></pre>
+<h3>Implémentations délibérément fausses (<code>examples/wrong/</code>) — chacune doit ÉCHOUER</h3>
+<table>
+<thead>
+<tr>
+<th>Fichier</th>
+<th>Règle cassée</th>
+<th>Résultat mesuré</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong_name_only.py</code></td>
+<td>R2 — ne compare jamais les types (une liaison seule n'est pas une correspondance)</td>
+<td>exit 1, 13 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_file_order.py</code></td>
+<td>R1 — itère la liaison dans l'ordre du fichier</td>
+<td>exit 1, 9 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_locale_sort.py</code></td>
+<td>R1 / Gate 0 D1 — tri insensible à la casse (style locale)</td>
+<td>exit 1, 6 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_dangling_crash.py</code></td>
+<td>R5 / Gate 0 D4 — pas de validation en amont, <code>KeyError</code> brut</td>
+<td>exit 1, 4 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_dropped_keys.py</code></td>
+<td>R6 / Gate 0 D2-D3 — supprime des clés quand elles sont vides</td>
+<td>exit 1, 20 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_unbound_counted.py</code></td>
+<td>R4 — compte les dispositifs non liés dans <code>mismatch_count</code></td>
+<td>exit 1, 6 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_schematic_type.py</code></td>
+<td>R2 — le <code>type</code> de l'entrée enregistre le côté schéma</td>
+<td>exit 1, 7 FAIL</td>
+</tr>
+<tr>
+<td><code>ok_impl.py</code> (correct)</td>
+<td>aucune</td>
+<td>exit 0, <strong>130 PASS, 0 FAIL, 0 SKIP</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Questions de départ (demandez <em>pourquoi</em>)</h2>
+<ol>
+<li>Dans <code>sort_order.json</code>, pourquoi X10 est-il traité avant X2, et pourquoi A0 est-il traité en tout premier ?</li>
+<li>Dans <code>type_flip.json</code>, la liaison dit X1→mp1. Pourquoi la paire est-elle quand même un désaccord — et de qui
+   l'entrée enregistre-t-elle le type ?</li>
+<li>Pourquoi <code>unbound_device.json</code> donne-t-il exactement les mêmes compteurs que <code>tiny_lvs.json</code> ?</li>
+<li>Quelle est la différence entre <code>empty_binding.json</code> (0/0) et une table de liaison manquante (erreur
+   propre), et pourquoi la ligne est-elle tracée là ?</li>
+<li>Pourquoi une référence pendante doit-elle être rejetée <strong>avant</strong> qu'aucun verdict ne soit produit, au lieu de
+   simplement sauter cette paire ?</li>
+</ol>
+<blockquote>
+<p><strong>Passation (vers le Lab 08) :</strong> l'accord sur le type est nécessaire mais pas suffisant : deux dispositifs peuvent correspondre par
+le type alors que leurs broches atterrissent sur les mauvais réseaux. Le Lab 08 compare la connectivité des broches après renommage.</p>
+</blockquote>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <h2>Quiz</h2>
+      <p>8 questions rapides sur ce labo. Choisissez une réponse pour chacune, puis vérifiez.</p>
+      <div class="card quiz" id="quiz-root"
+           data-check="Vérifier mes réponses" data-reset="Réinitialiser" data-pass="réussi"
+           data-fail="réessayez" data-true="Vrai" data-false="Faux"></div>
+      <script type="application/json" id="quiz-data">{"module": "module03-01-device-match", "questions": [{"id": "q1", "question": "Sur l'instance canonique tiny_lvs (X0→mn1, X1→mp1, types en accord), quelles sont les valeurs de count et mismatchCount ?", "choices": ["count=2, mismatchCount=0", "count=1, mismatchCount=1", "count=0, mismatchCount=2", "count=4, mismatchCount=0"], "answer": 0, "explain": "Les deux paires liées s'accordent sur le type, donc les deux entrées vont dans matched[] : count = len(matched) = 2 et mismatchCount = len(mismatches) = 0 (résultat de référence du vérificateur pour tiny_lvs)."}, {"id": "q2", "question": "Dans type_flip.json, X1 est lié à mp1 mais le type layout de X1 est nmos alors que mp1 est pmos. Quel est le verdict pour cette paire ?", "choices": ["Elle correspond — la liaison nomme déjà mp1", "C'est un désaccord — les deux types sont en désaccord", "Elle est ignorée — X1 n'a pas d'entrée de liaison", "Elle lève une erreur"], "answer": 1, "explain": "Une liaison n'est qu'une affirmation. Le verdict est ok = (layout.type == schematic.type) = (nmos == pmos) = false, donc l'entrée va dans mismatches[] (résultat de référence du vérificateur pour type_flip)."}, {"id": "q3", "question": "Toujours sur type_flip.json, quelles sont les valeurs de count et mismatchCount ?", "choices": ["count=2, mismatchCount=0", "count=1, mismatchCount=1", "count=1, mismatchCount=0", "count=0, mismatchCount=2"], "answer": 1, "explain": "X0→mn1 est d'accord (matched), X1→mp1 est en désaccord (mismatches) : count = 1, mismatchCount = 1 (résultat de référence du vérificateur pour type_flip)."}, {"id": "q4", "question": "Dans l'entrée de désaccord de type_flip.json pour X1→mp1, quel type le champ \"type\" de l'entrée enregistre-t-il ?", "choices": ["pmos — le type schéma de mp1", "nmos — le type layout de X1", "les deux types, côte à côte", "aucun type du tout"], "answer": 1, "explain": "L'entrée est {layout, schematic, type, ok} et \"type\" est toujours le type du dispositif LAYOUT, même en cas de désaccord : l'entrée X1 enregistre nmos (résultat de référence du vérificateur pour type_flip)."}, {"id": "q5", "question": "Dans sort_order.json, l'ordre du fichier de liaison est x1, X2, X10, A0. Quelle paire est traitée EN PREMIER ?", "choices": ["x1→mp2", "X2→mn2", "X10→mn1", "A0→mp1"], "answer": 3, "explain": "Les paires sont traitées dans l'ordre des ids layout triés par point de code : A0 < X10 < X2 < x1 (les majuscules A et X se trient avant le x minuscule ; X10 < X2 parce que '1' < '2'), donc A0→mp1 est la première (résultat de référence du vérificateur pour sort_order)."}, {"id": "q6", "question": "Toujours sur sort_order.json, quelles sont les valeurs de count et mismatchCount ?", "choices": ["count=4, mismatchCount=0", "count=3, mismatchCount=1", "count=2, mismatchCount=2", "count=3, mismatchCount=0"], "answer": 1, "explain": "A0→mp1, X2→mn2 et x1→mp2 s'accordent sur le type ; X10 (pmos) → mn1 (nmos) est en désaccord : count = 3, mismatchCount = 1 (résultat de référence du vérificateur pour sort_order)."}, {"id": "q7", "question": "Dans unbound_device.json, le dispositif layout X2 et le dispositif schéma mn2 n'ont pas d'entrée de liaison. Où apparaissent-ils dans le résultat ?", "choices": ["Dans matched[]", "Dans mismatches[]", "Nulle part — les dispositifs non liés sont ignorés", "Ils lèvent une erreur"], "answer": 2, "explain": "Seules les paires liées sont vérifiées. Les dispositifs non liés ne sont ni correspondants, ni désaccords, ni comptés — le résultat est identique à tiny_lvs : count=2, mismatchCount=0 (résultat de référence du vérificateur pour unbound_device)."}, {"id": "q8", "question": "Dans dangling_layout.json, la liaison référence X9, qui n'existe pas dans le layout. Que fait une implémentation correcte ?", "choices": ["Elle plante avec un KeyError brut", "Elle saute la paire X9 et fait correspondre les paires restantes", "Elle compte X9 comme un désaccord", "Elle lève une ValueError propre nommant 'X9' avant de produire le moindre verdict"], "answer": 3, "explain": "Les liaisons sont validées en amont : la première référence pendante lève ValueError(\"binding references unknown layout device 'X9'\") — une erreur propre qui nomme l'id, jamais un plantage brut, et aucun résultat partiel (résultat de référence du vérificateur pour dangling_layout)."}]}</script>
+    </section>
+
+    <section id="transcript">
+      <details class="card transcript">
+        <summary>Transcription complète de la narration</summary>
+        <h3>Correspondance des dispositifs</h3><p>Deux dispositifs peuvent partager un nom lié et être pourtant de nature différente. Au labo six, vous avez lié chaque dispositif du layout à un nom du schéma. Mais une liaison n&#x27;est qu&#x27;une affirmation. Ce labo vérifie cette affirmation, paire par paire. Voyons comment fonctionne la vérification. À la fin, vous la lancerez vous-même.</p>
+<h3>Pourquoi vérifier</h3><p>Le schéma est ce que nous avons conçu. Le layout est ce qui sera fabriqué. Si les deux sont en désaccord, la puce que nous recevons n&#x27;est pas celle que nous voulions. Un désaccord découvert tard coûte cher. La correspondance le détecte tôt.</p>
+<h3>Notre petit onduleur</h3><p>Nous gardons le même petit onduleur qu&#x27;avant. Le schéma a deux dispositifs : mn1 et mp1. mn1 est un dispositif nmos. mp1 est un dispositif pmos. Le layout a aussi deux dispositifs : X0 et X1. X0 est un dispositif nmos. X1 est un dispositif pmos.</p>
+<h3>La table de liaison</h3><p>Le labo six a déjà lié X0 à mn1, et X1 à mp1. Nous considérons cette table comme acquise. Ce labo ne la reconstruit jamais. Notre seule question est de savoir si chaque paire liée est vraiment d&#x27;accord.</p>
+<h3>Un nom n&#x27;est pas une correspondance</h3><p>Une liaison affirme seulement que deux dispositifs sont le même dispositif. Elle ne le prouve pas. N&#x27;importe qui peut écrire un nom dans une table. Une entrée de table ne coûte rien. Un nom est facile à écrire. Un type est un fait sur le silicium. Pour vérifier l&#x27;affirmation, nous regardons quelque chose de réel à propos des deux dispositifs.</p>
+<h3>Le type</h3><p>Nous regardons le type du dispositif. Il y a deux types ici : nmos et pmos. Une paire correspond seulement quand les deux côtés s&#x27;accordent sur le type. Ainsi nmos va avec nmos, et pmos avec pmos.</p>
+<h3>Pause et devinez</h3><p>Pause et devinez : la liaison dit que X1 est mp1. Ce nom suffit-il à faire de la paire une correspondance ?</p>
+<h3>Non, pas suffisant</h3><p>Non : un nom seul ne fait pas une correspondance. L&#x27;outil pose une deuxième question à propos de chaque paire liée. La première question était le nom. La deuxième question est le type. Le dispositif du layout a-t-il le même type que son partenaire du schéma ? Seul un oui devient une correspondance.</p>
+<h3>Pourquoi le type compte</h3><p>Pourquoi se soucier du type ? Un dispositif nmos et un dispositif pmos conduisent différemment. Échanger l&#x27;un contre l&#x27;autre change le comportement du circuit. Deux dispositifs de types différents ne sont pas interchangeables. Un mauvais type est un vrai bug, pas une simple querelle de nommage. C&#x27;est la vérification du type qui le détecte.</p>
+<h3>Le verdict</h3><p>Chaque paire liée reçoit une entrée de verdict. L&#x27;entrée a quatre champs. Ce sont layout, schematic, type et ok. Le champ ok dit si les deux types s&#x27;accordent.</p>
+<h3>De quel côté est le type</h3><p>Le champ type enregistre le type du dispositif du layout. Il le fait même quand les deux côtés sont en désaccord. Donc une entrée montre toujours ce qu&#x27;est vraiment le layout.</p>
+<h3>Deux listes</h3><p>Un verdict ok va dans la liste des correspondances. Tout autre verdict va dans la liste des désaccords. Deux compteurs résument l&#x27;exécution. L&#x27;un compte les paires qui correspondent. L&#x27;autre compte les désaccords.</p>
+<h3>Première paire</h3><p>Première paire : X0 et mn1. X0 est un dispositif nmos. mn1 est un dispositif nmos. Les types s&#x27;accordent, donc ok est vrai. La paire va dans la liste des correspondances.</p>
+<h3>Deuxième paire</h3><p>Deuxième paire : X1 et mp1. X1 est un dispositif pmos. mp1 est un dispositif pmos. Encore une fois, les types s&#x27;accordent. Cette paire va aussi dans la liste des correspondances.</p>
+<h3>Les compteurs</h3><p>Les deux paires correspondent. Le count vaut deux. Le nombre de désaccords vaut zéro. Pour cet onduleur, chaque paire liée est une véritable correspondance.</p>
+<h3>Pause et devinez</h3><p>Pause et devinez : et si le type de X1 était inversé en nmos ? La paire X1 et mp1 correspondrait-elle encore ?</p>
+<h3>Désaccord</h3><p>Désaccord : les deux types diffèrent. Le côté layout est nmos. Le côté schéma est pmos. Le layout a fabriqué un dispositif de la mauvaise catégorie. Donc la paire atterrit dans la liste des désaccords. Une paire correspond. Une paire ne correspond pas. Le count vaut un. Le nombre de désaccords vaut un.</p>
+<h3>L&#x27;entrée dit la vérité</h3><p>Regardez l&#x27;entrée de cette paire. Son champ type dit nmos. C&#x27;est le type du dispositif du layout, exactement comme la règle le promet. Le type du côté schéma n&#x27;apparaît nulle part dans l&#x27;entrée.</p>
+<h3>Seul le type a changé</h3><p>La liaison n&#x27;a pas changé. Seul le type de X1 a changé. Un seul type inversé a suffi à faire échouer la paire. Une vérification par le nom seul aurait laissé passer cette paire. La liste des désaccords garde la paire, avec son entrée, pour que vous l&#x27;inspectiez.</p>
+<h3>Pause et devinez</h3><p>Pause et devinez : quatre paires liées attendent dans un fichier. Le fichier liste x1, X2, X10 et A0, dans cet ordre. Quelle paire l&#x27;outil vérifie-t-il en premier ?</p>
+<h3>A0 passe en premier</h3><p>A0 passe en premier. L&#x27;outil n&#x27;utilise pas l&#x27;ordre du fichier. Il trie les noms du layout comme du texte brut, caractère par caractère. La capitale A vient avant la capitale X. Et les lettres capitales viennent avant les minuscules. Cet ordre s&#x27;appelle l&#x27;ordre des points de code. Le même ordre vaut à chaque exécution, sur chaque machine.</p>
+<h3>Des caractères, pas des valeurs</h3><p>Le tri compare des caractères, pas des valeurs numériques. Donc X10 vient avant X2, parce que le caractère un se trie avant deux. L&#x27;ordre complet est A0, X10, X2 et x1.</p>
+<h3>Quatre verdicts</h3><p>Regardez les quatre verdicts dans cet ordre. A0 avec mp1 : les deux pmos, une correspondance. X10 avec mn1 : pmos contre nmos, un désaccord. X2 avec mn2 : les deux nmos, une correspondance. x1 avec mp2 : les deux pmos, une correspondance. Le count vaut trois. Le nombre de désaccords vaut un.</p>
+<h3>Aucun hasard</h3><p>L&#x27;ordre est fixe, donc chaque exécution donne les mêmes verdicts dans la même séquence. Il n&#x27;y a aucun hasard nulle part dans cette vérification.</p>
+<h3>Pause et devinez</h3><p>Pause et devinez : une liaison ne nomme que certains des dispositifs. Que devient un dispositif qui n&#x27;a pas d&#x27;entrée ?</p>
+<h3>Ignoré</h3><p>Rien : un dispositif sans entrée est simplement ignoré. Il n&#x27;est ni une correspondance, ni un désaccord. Un dispositif du layout en trop et un dispositif du schéma en trop peuvent rester non liés. Ils n&#x27;apparaissent nulle part dans le résultat.</p>
+<h3>Les compteurs ne bougent pas</h3><p>Le count reste à deux. Le nombre de désaccords reste à zéro. Exactement comme si les dispositifs en trop n&#x27;étaient pas là.</p>
+<h3>Une référence pendante</h3><p>Maintenant, un cas pire. La liaison nomme un dispositif qui n&#x27;existe pas. Elle dit que X9 est lié à mp1, mais le layout n&#x27;a pas de dispositif X9. L&#x27;outil s&#x27;arrête avant qu&#x27;aucun verdict ne soit produit. L&#x27;erreur est propre, et elle nomme le coupable. Elle dit que la liaison référence un dispositif du layout inconnu X9. Aucun résultat partiel n&#x27;apparaît. Une erreur claire vaut mieux qu&#x27;un plantage brut.</p>
+<h3>Une table vide</h3><p>Et si la table de liaison est vide ? Zéro paire liée donne zéro verdict. Le count vaut zéro, et le nombre de désaccords vaut zéro. Pas de paires, pas de verdicts, pas de plantage. Une table vide est valide, pas une erreur.</p>
+<h3>À retenir</h3><p>Retenons les idées clés. Une correspondance a besoin de la liaison et d&#x27;un type égal. Les dispositifs non liés sont ignorés. Une référence pendante arrête l&#x27;exécution avec une erreur propre. Et l&#x27;ordre de traitement est fixe : l&#x27;ordre des points de code.</p>
+<h3>À vous</h3><p>Dans le laboratoire du navigateur, lancez la correspondance sur notre onduleur. Vous devriez voir deux paires correspondantes et zéro désaccord. Dans le parcours Python, le vérificateur donne les mêmes nombres. Ensuite, essayez d&#x27;inverser un type, et regardez un désaccord apparaître. Enfin, essayez une liaison qui ne pointe nulle part. Chaque essai enseigne une règle.</p>
+<h3>Ce que la correspondance ne voit pas</h3><p>Notre verdict ne regarde que les types. Il ne regarde jamais les broches d&#x27;un dispositif. Deux dispositifs peuvent correspondre par le type alors que leurs broches atterrissent sur les mauvais réseaux.</p>
+<h3>Suite</h3><p>Cette limite est exactement ce que le prochain labo résout. Le labo huit vérifie la connectivité des broches après renommage. Pause et devinez : que ne vérifie jamais notre verdict ?</p>
+      </details>
+    </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">Labo 07 du cours LVS for EDA, depuis la <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a> (CC BY 4.0). Version de revue, pas encore fusionnée dans le dépôt du cours.</div>
+  </footer>
+  <script>
+    // Keep the reader's place (#section) when switching language (the pill rewrites the URL language segment).
+    document.querySelectorAll("nav.langs a").forEach((a) =>
+      a.addEventListener("click", () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; })
+    );
+    // Light/Dark theme: persisted in localStorage ("site-theme") and synced live into the same-origin
+    // lesson player, the lesson pages and the lab via the "storage" event (they carry the same bootstrap).
+    (function () {
+      var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("theme-toggle");
+      function sysDark() { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+      function apply(t) {
+        root.dataset.theme = t;
+        if (btn) btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+      }
+      var t = null; try { t = localStorage.getItem(KEY); } catch (e) {}
+      apply(t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light"));
+      if (btn) btn.addEventListener("click", function () {
+        var next = root.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        apply(next);   // the storage event flips the iframes; this page flips here
+      });
+      window.addEventListener("storage", function (e) {
+        if (e.key !== KEY) return;
+        var v = e.newValue;
+        apply(v === "dark" || v === "light" ? v : (sysDark() ? "dark" : "light"));
+      });
+    })();
+  </script>
+  <script src="../quiz.js"></script>
+</body>
+</html>

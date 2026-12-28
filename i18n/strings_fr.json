@@ -1,0 +1,96 @@
+{
+ "lang": "fr",
+ "title": "Labo 07 — Correspondance des dispositifs · LVS for EDA",
+ "description": "Labo 07 du cours LVS for EDA : la correspondance des dispositifs (liaison + accord sur le type) racontée en cinq courtes leçons animées, avec un laboratoire interactif dans le navigateur, un vérificateur Python et un quiz.",
+ "crumb": "LVS for EDA · <strong>Labo 07</strong>",
+ "toc_label": "Sur cette page",
+ "langs_label": "Langue",
+ "nav_lessons": "Leçons",
+ "nav_lab": "Laboratoire interactif",
+ "nav_implement": "Implémenter",
+ "nav_quiz": "Quiz",
+ "nav_transcript": "Transcription",
+ "theme_dark": "Sombre",
+ "theme_light": "Clair",
+ "theme_label": "Changer le thème clair / sombre",
+ "theme_toggle_title": "Thème clair / sombre (mémorisé ; s'applique aussi aux leçons et au labo)",
+ "eyebrow": "Labo 07 · Correspondance des dispositifs",
+ "h1": "Correspondance des dispositifs",
+ "lead": "Deux dispositifs peuvent partager un nom lié et être pourtant de nature différente. Au labo 06, vous avez lié chaque dispositif du layout à un nom du schéma — mais une liaison n'est qu'une affirmation. Ce labo vérifie cette affirmation paire par paire : chaque paire liée s'accorde-t-elle sur le type de dispositif ? Cinq courtes leçons animées racontent l'histoire, puis le laboratoire du navigateur vous laisse lancer la correspondance vous-même.",
+ "lessons_h2": "Leçons animées",
+ "lessons_intro": "Cinq courtes leçons, dessinées en direct dans le navigateur et racontées par une voix. La suivante démarre toute seule ; faites une pause et devinez quand une question apparaît. La voix suit la langue de cette page, et le menu de sous-titres sous chaque leçon propose aussi les autres langues et le chinois.",
+ "lessons_title": "Leçon animée",
+ "part_titles": [
+  "Une liaison n'est qu'une affirmation",
+  "La vérification du type, sur l'onduleur",
+  "La paire inversée",
+  "L'ordre des points de code",
+  "Ce que le verdict ne vérifie jamais"
+ ],
+ "lab_h2": "Laboratoire interactif",
+ "lab_img_alt": "Le laboratoire navigateur de correspondance des dispositifs : les cartes de dispositifs du schéma et du layout, la table de liaison et la barre d'étapes des défis",
+ "lab_intro": "Lancez-le et jouez avec, directement dans le navigateur :",
+ "lab_items": [
+  "Choisissez une étape de défi, construisez ce que demande sa ligne d'objectif — inversez un badge de type, modifiez la table de liaison — puis cliquez sur Lancer la correspondance.",
+  "Neuf défis vérifient ce que vous avez construit : la table de liaison exacte ou les types inversés, plus les verdicts et les compteurs de l'exécution (2 correspondances / 0 désaccord sur l'onduleur canonique).",
+  "Parcourez les verdicts paire par paire avec le pas-à-pas, lisez la table de trace complète, et regardez les badges de règles en direct (liaison, types, non liés).",
+  "Essayez les cas limites vous-même : une table vide est valide (0/0), un dispositif non lié est ignoré, une référence pendante arrête l'exécution avec une erreur propre."
+ ],
+ "lab_outro": "Rien ne passe au chargement de la page, depuis un clic d'étape, depuis un préréglage ou depuis la révélation d'étude — seule votre propre construction, lancée par vous, compte. Modifier après une exécution annule les verdicts de cette exécution.",
+ "lab_btn": "Ouvrir le labo",
+ "impl_h2": "Implémenter (parcours A)",
+ "impl_intro": "Écrivez <code>validate_binding</code> et <code>match_devices</code> vous-même, à partir des règles écrites R1–R7, et vérifiez-les contre les résultats de référence. Les commandes ci-dessous s'exécutent dans le <a href=\"https://github.com/yongfu-li/eda-learning\">dépôt du cours</a>, depuis <code>courses/learn_lvs/module03-01-device-match/</code>.",
+ "files": [
+  [
+   "examples/tiny_lvs.json",
+   "Le petit onduleur canonique : schéma, layout et table de liaison"
+  ],
+  [
+   "examples/match_devices_check.py",
+   "Auto-vérification de référence ; --impl vérifie votre code, --vs-node compare avec JavaScript"
+  ],
+  [
+   "examples/match_node.mjs",
+   "Le même module de correspondance en JavaScript (utilisé par --vs-node)"
+  ],
+  [
+   "examples/type_flip.json",
+   "Un type inversé transforme une correspondance en désaccord (1/1)"
+  ],
+  [
+   "examples/sort_order.json",
+   "Quatre paires : ordre des points de code, pas ordre du fichier (3/1, A0 en premier)"
+  ],
+  [
+   "examples/unbound_device.json",
+   "Les dispositifs non liés sont ignorés — mêmes compteurs que tiny_lvs"
+  ],
+  [
+   "examples/empty_binding.json",
+   "Une table de liaison vide est valide : 0/0, pas d'erreur"
+  ],
+  [
+   "examples/dangling_layout.json",
+   "Une référence layout pendante : erreur propre nommant X9"
+  ],
+  [
+   "examples/dangling_schematic.json",
+   "Une référence schéma pendante : erreur propre nommant mn9"
+  ]
+ ],
+ "quiz_h2": "Quiz",
+ "quiz_intro": "{n} questions rapides sur ce labo. Choisissez une réponse pour chacune, puis vérifiez.",
+ "quiz_check": "Vérifier mes réponses",
+ "quiz_reset": "Réinitialiser",
+ "quiz_pass": "réussi",
+ "quiz_fail": "réessayez",
+ "quiz_true": "Vrai",
+ "quiz_false": "Faux",
+ "transcript_summary": "Transcription complète de la narration",
+ "footer": "Labo 07 du cours LVS for EDA, depuis la <a href=\"https://github.com/yongfu-li/eda-learning\">EDA Algorithms Platform</a> (CC BY 4.0). Version de revue, pas encore fusionnée dans le dépôt du cours.",
+ "lab_title": "Correspondance des dispositifs — laboratoire interactif du labo 07",
+ "lab_brand": "LVS for EDA · Labo 07",
+ "lab_nav_home": "Accueil du labo 07",
+ "lab_nav_lessons": "Leçons animées",
+ "lab_footer": "Labo 07 · Correspondance des dispositifs — fait partie de la <a href=\"https://github.com/yongfu-li/eda-learning\">EDA Algorithms Platform</a>, cours LVS (CC BY 4.0)."
+}

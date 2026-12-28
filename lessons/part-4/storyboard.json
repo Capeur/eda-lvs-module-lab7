@@ -1,0 +1,650 @@
+{
+ "scene": "match",
+ "pageTitle": {
+  "en": "Lab 07 · Part 4: Code-point order",
+  "fr": "Labo 07 · Partie 4 : L'ordre des points de code",
+  "zh": "实验 07 · 第 4 部分：码点顺序"
+ },
+ "eyebrow": {
+  "en": "learn_lvs · Lab 07 device match · animated lesson",
+  "fr": "learn_lvs · Labo 07 correspondance des dispositifs · leçon animée",
+  "zh": "learn_lvs · 实验 07 器件匹配 · 动画课程"
+ },
+ "title": {
+  "en": "Code-point order",
+  "fr": "L'ordre des points de code",
+  "zh": "码点顺序"
+ },
+ "lede": {
+  "en": "Part 3 asked which of four bound pairs is checked first — now the tool sorts. Watch code-point order put A0 first and X10 before X2, predict the second pair and the final counters before they are revealed, and see why no run ever differs.",
+  "fr": "La partie 3 demandait laquelle de quatre paires liées est vérifiée en premier — maintenant l'outil trie. Regardez l'ordre des points de code placer A0 en premier et X10 avant X2, prédisez la deuxième paire et les compteurs finaux avant leur révélation, et voyez pourquoi aucune exécution ne diffère.",
+  "zh": "第 3 部分问过四对绑定中哪一对先被检查——现在工具开始排序。观看码点顺序把 A0 排在第一、把 X10 排在 X2 之前，在第二对和最终计数器揭晓之前预测它们，并看看为什么每次运行的结果都完全相同。"
+ },
+ "anchors": {
+  "first": {
+   "slide": 21,
+   "en": "first",
+   "fr": "premier",
+   "zh": "第一"
+  },
+  "sorts": {
+   "slide": 21,
+   "en": "sorts",
+   "fr": "trie",
+   "zh": "排序"
+  },
+  "full": {
+   "slide": 22,
+   "en": "full",
+   "fr": "complet",
+   "zh": "完整"
+  },
+  "tagA0": {
+   "slide": 22,
+   "en": "A0",
+   "fr": "A0",
+   "zh": "A0"
+  },
+  "tagX10": {
+   "slide": 22,
+   "en": "X10#1",
+   "fr": "X10#1",
+   "zh": "X10#1"
+  },
+  "tagX2": {
+   "slide": 22,
+   "en": "X2#1",
+   "fr": "X2#1",
+   "zh": "X2#1"
+  },
+  "tagx1": {
+   "slide": 22,
+   "en": "x1#2",
+   "fr": "x1#2",
+   "zh": "x1#2"
+  },
+  "watchEnd": {
+   "slide": 23,
+   "en": "order",
+   "fr": "ordre",
+   "zh": "判定",
+   "edge": "end"
+  },
+  "A0v": {
+   "slide": 23,
+   "en": "A0",
+   "fr": "A0",
+   "zh": "A0"
+  },
+  "X10v": {
+   "slide": 23,
+   "en": "X10",
+   "fr": "X10",
+   "zh": "X10"
+  },
+  "X2v": {
+   "slide": 23,
+   "en": "X2",
+   "fr": "X2",
+   "zh": "X2"
+  },
+  "x1v": {
+   "slide": 23,
+   "en": "x1#1",
+   "fr": "x1#1",
+   "zh": "x1#1"
+  },
+  "guess": {
+   "slide": 25,
+   "en": "guess",
+   "fr": "devinez",
+   "zh": "猜"
+  }
+ },
+ "initial": {
+  "camera": "full",
+  "bind": 1,
+  "verdicts": 0,
+  "hl": [],
+  "dim": 1
+ },
+ "timeline": [
+  {
+   "at": "@first",
+   "hl": [
+    "A0",
+    "mp1"
+   ]
+  },
+  {
+   "at": "@sorts",
+   "hl": []
+  },
+  {
+   "at": "slide:21:end",
+   "dim": 0.25
+  },
+  {
+   "at": "slide:22",
+   "dim": 1
+  },
+  {
+   "at": "@watchEnd",
+   "dim": 0.25
+  },
+  {
+   "at": "@watchEnd+2.9",
+   "dim": 1
+  },
+  {
+   "at": "@A0v",
+   "verdicts": 1
+  },
+  {
+   "at": "@X10v",
+   "verdicts": 2
+  },
+  {
+   "at": "@X2v",
+   "verdicts": 3
+  },
+  {
+   "at": "@x1v",
+   "verdicts": 4
+  },
+  {
+   "at": "slide:25:end",
+   "dim": 0.25
+  }
+ ],
+ "show": [
+  {
+   "show": "counter",
+   "from": "@A0v",
+   "to": "slide:25"
+  }
+ ],
+ "widgets": {
+  "counter": {
+   "x": 64,
+   "y": 3
+  }
+ },
+ "overlays": [
+  {
+   "from": "start",
+   "to": "slide:22",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "**A0** goes first",
+    "fr": "**A0** passe en premier",
+    "zh": "**A0** 排第一"
+   }
+  },
+  {
+   "from": "slide:22",
+   "to": "slide:23",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Characters, not **values**",
+    "fr": "Des **caractères**, pas des valeurs",
+    "zh": "比较**字符**，不比较数值"
+   }
+  },
+  {
+   "from": "slide:23",
+   "to": "slide:24",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Four **verdicts**",
+    "fr": "Quatre **verdicts**",
+    "zh": "四个**判定**"
+   }
+  },
+  {
+   "from": "slide:24",
+   "to": "slide:25",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "No **luck** involved",
+    "fr": "Aucun **hasard** en jeu",
+    "zh": "没有**运气**成分"
+   }
+  },
+  {
+   "from": "slide:25",
+   "to": "end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Pause and **guess**",
+    "fr": "Pause et **devinez**",
+    "zh": "暂停并**猜一猜**"
+   },
+   "sub": {
+    "en": "{click X10 to flip its type live@guess}",
+    "fr": "{cliquez sur X10 pour inverser son type@guess}",
+    "zh": "{点击 X10 实时翻转它的类型@guess}"
+   }
+  },
+  {
+   "from": "@sorts",
+   "to": "slide:21:end",
+   "x": 50,
+   "y": 2,
+   "type": "term",
+   "text": {
+    "en": "Code-point order",
+    "fr": "Ordre des points de code",
+    "zh": "码点顺序"
+   },
+   "sub": {
+    "en": "plain-text sort, character by character",
+    "fr": "texte brut, caractère par caractère",
+    "zh": "纯文本，逐个字符排序"
+   }
+  },
+  {
+   "from": "@full",
+   "to": "@watchEnd",
+   "x": 37,
+   "y": 33,
+   "type": "tags",
+   "items": [
+    {
+     "text": {
+      "en": "A0",
+      "fr": "A0",
+      "zh": "A0"
+     },
+     "at": "@tagA0"
+    },
+    {
+     "text": {
+      "en": "X10",
+      "fr": "X10",
+      "zh": "X10"
+     },
+     "at": "@tagX10"
+    },
+    {
+     "text": {
+      "en": "X2",
+      "fr": "X2",
+      "zh": "X2"
+     },
+     "at": "@tagX2"
+    },
+    {
+     "text": {
+      "en": "x1",
+      "fr": "x1",
+      "zh": "x1"
+     },
+     "at": "@tagx1"
+    }
+   ]
+  },
+  {
+   "from": "slide:21:end+0.7",
+   "to": "slide:22",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "@watchEnd+0.7",
+   "to": "@watchEnd+2.9",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "slide:25:end+0.3",
+   "to": "end",
+   "type": "question"
+  }
+ ],
+ "questions": [
+  {
+   "at": "slide:21:end+0.7",
+   "text": {
+    "en": "The layout column reads **x1, X2, X10, A0** top to bottom — the file order. A0 goes first. Which pair is checked **second**?",
+    "fr": "La colonne du layout se lit **x1, X2, X10, A0** de haut en bas — l'ordre du fichier. A0 passe en premier. Quelle paire est vérifiée **en deuxième** ?",
+    "zh": "版图一列从上到下读作 **x1、X2、X10、A0**——这是文件顺序。A0 排第一。哪一对会被**第二个**检查？"
+   },
+   "hint": {
+    "en": "Apply the rule just named: plain text, character by character, capitals before lowercase.",
+    "fr": "Appliquez la règle qui vient d'être nommée : texte brut, caractère par caractère, majuscules avant minuscules.",
+    "zh": "应用刚说过的规则：纯文本、逐个字符比较、大写排在小写之前。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "x1 — the file order continues",
+      "fr": "x1 — l'ordre du fichier continue",
+      "zh": "x1——按文件顺序继续"
+     },
+     "reply": {
+      "en": "No: the file order is not used, and lowercase sorts after the capitals. Slide 22 shows the real order.",
+      "fr": "Non : l'ordre du fichier n'est pas utilisé, et les minuscules se trient après les majuscules. La diapositive 22 montre le vrai ordre.",
+      "zh": "不对：不使用文件顺序，而且小写字母排在大写字母之后。第 22 页会展示真正的顺序。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "x1"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "X2 — two comes before ten",
+      "fr": "X2 — deux vient avant dix",
+      "zh": "X2——2 排在 10 之前"
+     },
+     "reply": {
+      "en": "No: sorting compares characters, not numeric values — the character 1 sorts before 2. Slide 22 shows it.",
+      "fr": "Non : le tri compare des caractères, pas des valeurs numériques — le caractère 1 se trie avant 2. La diapositive 22 le montre.",
+      "zh": "不对：排序比较的是字符而不是数值——字符 1 排在 2 之前。第 22 页会展示这一点。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X2"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "X10",
+      "fr": "X10",
+      "zh": "X10"
+     },
+     "reply": {
+      "en": "Right: character by character, X10 sorts before X2 — watch the full order appear on slide 22.",
+      "fr": "Exact : caractère par caractère, X10 se trie avant X2 — regardez l'ordre complet apparaître sur la diapositive 22.",
+      "zh": "正确：逐个字符比较，X10 排在 X2 之前——第 22 页会展示完整顺序。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X10"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "at": "@watchEnd+0.7",
+   "text": {
+    "en": "Four verdicts are about to land in that order. Before they are revealed, **predict both final counters** — matched and mismatches.",
+    "fr": "Quatre verdicts vont tomber dans cet ordre. Avant leur révélation, **prédisez les deux compteurs finaux** — correspondances et désaccords.",
+    "zh": "四个判定即将按这个顺序落下。在它们揭晓之前，**预测两个最终计数器**——匹配与不匹配。"
+   },
+   "hint": {
+    "en": "Follow each binding arrow and compare the two type badges it joins.",
+    "fr": "Suivez chaque flèche de liaison et comparez les deux badges de type qu'elle relie.",
+    "zh": "沿着每条绑定箭头，比较它所连接的两个类型徽章。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "4 matched · 0 mismatches",
+      "fr": "4 correspondances · 0 désaccord",
+      "zh": "4 对匹配 · 0 个不匹配"
+     },
+     "reply": {
+      "en": "No: one pair's badges differ — X10 is pmos but mn1 is nmos. Watch the verdicts land.",
+      "fr": "Non : les badges d'une paire diffèrent — X10 est pmos mais mn1 est nmos. Regardez les verdicts tomber.",
+      "zh": "不对：有一对的徽章不同——X10 是 pmos 而 mn1 是 nmos。观看判定逐个落下。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X10"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "3 matched · 1 mismatch",
+      "fr": "3 correspondances · 1 désaccord",
+      "zh": "3 对匹配 · 1 个不匹配"
+     },
+     "reply": {
+      "en": "Right: only X10 ↔ mn1 disagrees on type. Watch the four verdicts land in order.",
+      "fr": "Exact : seule X10 ↔ mn1 diffère sur le type. Regardez les quatre verdicts tomber dans l'ordre.",
+      "zh": "正确：只有 X10 ↔ mn1 的类型不一致。观看四个判定按顺序落下。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X10"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "2 matched · 2 mismatches",
+      "fr": "2 correspondances · 2 désaccords",
+      "zh": "2 对匹配 · 2 个不匹配"
+     },
+     "reply": {
+      "en": "No: three pairs agree on type — only X10 ↔ mn1 differs.",
+      "fr": "Non : trois paires sont d'accord sur le type — seule X10 ↔ mn1 diffère.",
+      "zh": "不对：三对的类型一致——只有 X10 ↔ mn1 不同。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "A0"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:25:end+0.3",
+  "text": {
+   "en": "A binding names only **some** devices. What happens to a device with **no entry**?",
+   "fr": "Une liaison ne nomme que **certains** dispositifs. Que devient un dispositif **sans entrée** ?",
+   "zh": "一个绑定只命名了**部分**器件。没有条目的器件会发生什么？"
+  },
+  "hint": {
+   "en": "Think about what the tool iterates over.",
+   "fr": "Pensez à ce sur quoi l'outil itère.",
+   "zh": "想一想工具遍历的是什么。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "It counts as a mismatch",
+     "fr": "Il compte comme un désaccord",
+     "zh": "它算作一个不匹配"
+    },
+    "reply": {
+     "en": "No: unbound devices are ignored. Part 5 shows it.",
+     "fr": "Non : les dispositifs non liés sont ignorés. La partie 5 le montre.",
+     "zh": "不对：未绑定的器件会被忽略。第 5 部分会展示。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "X10"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "It is ignored",
+     "fr": "Il est ignoré",
+     "zh": "它会被忽略"
+    },
+    "reply": {
+     "en": "Right: not matched, not a mismatch. Part 5 shows it.",
+     "fr": "Exact : ni correspondance ni désaccord. La partie 5 le montre.",
+     "zh": "正确：不计入匹配，也不计入不匹配。第 5 部分会展示。"
+    },
+    "correct": true,
+    "reaction": {
+     "anim": {
+      "kind": "pulse",
+      "target": "A0"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "It stops the run",
+     "fr": "Il arrête l'exécution",
+     "zh": "它会让运行停止"
+    },
+    "reply": {
+     "en": "No: that is the dangling-reference case, later in Part 5.",
+     "fr": "Non : c'est le cas de la référence pendante, plus loin dans la partie 5.",
+     "zh": "不对：那是悬空引用的情况，第 5 部分后面会讲到。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "X10"
+     }
+    }
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "A0 first",
+    "fr": "A0 en premier",
+    "zh": "A0 排第一"
+   }
+  },
+  {
+   "at": "slide:22",
+   "title": {
+    "en": "The order",
+    "fr": "L'ordre",
+    "zh": "顺序"
+   }
+  },
+  {
+   "at": "slide:23",
+   "title": {
+    "en": "Four verdicts",
+    "fr": "Quatre verdicts",
+    "zh": "四个判定"
+   }
+  }
+ ],
+ "claims": [
+  {
+   "device": "mn1",
+   "side": "schematic",
+   "type": "nmos"
+  },
+  {
+   "device": "mp1",
+   "side": "schematic",
+   "type": "pmos"
+  },
+  {
+   "device": "mn2",
+   "side": "schematic",
+   "type": "nmos"
+  },
+  {
+   "device": "mp2",
+   "side": "schematic",
+   "type": "pmos"
+  },
+  {
+   "device": "x1",
+   "side": "layout",
+   "type": "pmos"
+  },
+  {
+   "device": "X2",
+   "side": "layout",
+   "type": "nmos"
+  },
+  {
+   "device": "X10",
+   "side": "layout",
+   "type": "pmos"
+  },
+  {
+   "device": "A0",
+   "side": "layout",
+   "type": "pmos"
+  },
+  {
+   "pair": "A0",
+   "ok": true,
+   "type": "pmos",
+   "schematic": "mp1"
+  },
+  {
+   "pair": "X10",
+   "ok": false,
+   "type": "pmos",
+   "schematic": "mn1"
+  },
+  {
+   "pair": "X2",
+   "ok": true,
+   "type": "nmos",
+   "schematic": "mn2"
+  },
+  {
+   "pair": "x1",
+   "ok": true,
+   "type": "pmos",
+   "schematic": "mp2"
+  },
+  {
+   "matched": 3,
+   "mismatches": 1
+  }
+ ],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.8
+ },
+ "pauses": [
+  {
+   "after": "slide:21:end",
+   "sec": 3.0
+  },
+  {
+   "after": "@watchEnd",
+   "sec": 3.0
+  }
+ ],
+ "note": {
+  "en": "Part 4 of 5 (slides 21-25). Data: build/lessons/part-4/data/sort_order.json, emitted by examples/match_devices_check.py --json-dir (the sort_order instance: schematic mn1/mp1/mn2/mp2; layout in file order x1, X2, X10, A0; binding x1->mp2, X2->mn2, X10->mn1, A0->mp1; code-point processing order A0, X10, X2, x1; verdicts A0 ok (pmos/pmos), X10 mismatch (pmos vs nmos), X2 ok (nmos/nmos), x1 ok (pmos/pmos); golden count=3, mismatchCount=1). The engine recomputes the match from schematic+layout+binding with the course core's matchDevices rule (code-point sort on the layout id) and verifies the file's match block both ways. The binding arrows carry over from Part 3 (bind: 1 from the start). Two mid-part Pause & Predict checkpoints (standing UI requirements items 3-4), each a pre-reveal prediction inside a synthesized 3.0 s silence with the scene dimmed to 0.25 for exactly the card window: q0 after slide 21 predicts which pair is checked SECOND (X10) before slide 22 reveals X10-before-X2 and the full order (a tags overlay pops the four ids on their spoken words); q1 after slide-23 sentence 11 ('Watch all four verdicts in that order') predicts both final counters (3 matched, 1 mismatch) before sentences 12-16 reveal the four verdicts and the counts — the counter widget stays hidden until the first reveal (@A0v) so no answer leaks. Deviation from LESSON_PLANS.md: the plan's pair: camera keys resolve to exactly FULL for this instance (the two columns span x 40..920, so every pair shot clamps to the full stage — parts 2-3 documented the same), so they are visually inert and were dropped after producing move-cut-short warnings; pair focus is carried by the hl rings, the engine's per-reveal highlight and the verdict badges. Curriculum gates: opens by answering Part 3's closing question (slide 21 sentence 1); the Lab 06 binding table and the Part 2 type rule are referenced only, never re-taught (zero overlap); no Lab 08+ concept (pins, net compare, engine) appears anywhere — the Handoff hook belongs to Part 5; the closing question previews Part 5's unbound-device case, which Lab 07 owns. Localization routing: storyboard design, anchors, checkpoint placement and debugging stayed in the Flash session; the FR/ZH display strings were reviewed by the lab-localizer subagent (7 corrections integrated); q1's text was revised in-session when the checkpoint moved, translated in the same terminology.",
+  "fr": "Partie 4 sur 5 (diapositives 21-25). Données : build/lessons/part-4/data/sort_order.json, émis par examples/match_devices_check.py --json-dir (l'instance sort_order : schematic mn1/mp1/mn2/mp2 ; layout dans l'ordre du fichier x1, X2, X10, A0 ; liaison x1->mp2, X2->mn2, X10->mn1, A0->mp1 ; ordre de traitement par points de code A0, X10, X2, x1 ; verdicts A0 ok (pmos/pmos), X10 désaccord (pmos contre nmos), X2 ok (nmos/nmos), x1 ok (pmos/pmos) ; golden count=3, mismatchCount=1). Le moteur recalcule la correspondance à partir de schematic+layout+binding avec la règle matchDevices du cœur du cours (tri par points de code sur l'id du layout) et vérifie le bloc match du fichier dans les deux sens. Les flèches de liaison sont reprises de la partie 3 (bind: 1 dès le début). Deux points de contrôle Pause & Prédire en milieu de partie (exigences UI permanentes items 3-4), chacun une prédiction avant révélation dans un silence synthétisé de 3,0 s avec la scène assombrie à 0,25 exactement pendant la fenêtre de la carte : q0 après la diapositive 21 prédit quelle paire est vérifiée EN DEUXIÈME (X10) avant que la diapositive 22 ne révèle X10 avant X2 et l'ordre complet (une overlay tags fait apparaître les quatre ids sur leurs mots prononcés) ; q1 après la phrase 11 de la diapositive 23 ('Regardez les quatre verdicts dans cet ordre') prédit les deux compteurs finaux (3 correspondances, 1 désaccord) avant que les phrases 12-16 ne révèlent les quatre verdicts et les comptes — le compteur reste caché jusqu'à la première révélation (@A0v) pour ne laisser fuiter aucune réponse. Écart par rapport à LESSON_PLANS.md : les clés camera pair: du plan résolvent exactement FULL pour cette instance (les deux colonnes couvrent x 40..920, donc chaque cadrage de paire est clampé à la scène entière — les parties 2-3 ont documenté la même chose) ; elles sont visuellement inertes et ont été supprimées après avoir produit des avertissements move-cut-short ; le focus sur la paire est porté par les anneaux hl, le surlignage par révélation du moteur et les badges de verdict. Barrières de curriculum : s'ouvre en répondant à la question de clôture de la partie 3 (phrase 1 de la diapositive 21) ; la table de liaison du labo 06 et la règle de type de la partie 2 sont seulement référencées, jamais ré-enseignées (zéro chevauchement) ; aucun concept de labo 08+ (broches, comparaison de réseaux, moteur) n'apparaît nulle part — le crochet Handoff appartient à la partie 5 ; la question de clôture prévisualise le cas des dispositifs non liés de la partie 5, que le labo 07 possède. Routage de localisation : le design du storyboard, les ancres, le placement des points de contrôle et le débogage sont restés dans la session Flash ; les chaînes d'affichage FR/ZH ont été relues par le sous-agent lab-localizer (7 corrections intégrées) ; le texte de q1 a été révisé en session quand le point de contrôle a bougé, traduit dans la même terminologie.",
+  "zh": "第 4 部分，共 5 部分（第 21-25 页）。数据：build/lessons/part-4/data/sort_order.json，由 examples/match_devices_check.py --json-dir 生成（sort_order 实例：原理图 mn1/mp1/mn2/mp2；版图按文件顺序为 x1、X2、X10、A0；绑定 x1->mp2、X2->mn2、X10->mn1、A0->mp1；码点处理顺序 A0、X10、X2、x1；判定 A0 通过（pmos/pmos）、X10 不匹配（pmos 对 nmos）、X2 通过（nmos/nmos）、x1 通过（pmos/pmos）；golden count=3、mismatchCount=1）。引擎根据 schematic+layout+binding，用课程核心的 matchDevices 规则（按版图 id 的码点排序）重新计算匹配，并双向验证文件中的 match 块。绑定箭头沿用第 3 部分（从一开始即 bind: 1）。部分中段有两个“暂停并预测”检查点（UI 常设要求第 3-4 项），每个都是在一段合成的 3.0 秒静音中进行的揭晓前预测，场景恰好在卡片窗口内变暗到 0.25：第 21 页之后的 q0 预测哪一对会被第二个检查（X10），然后第 22 页揭晓 X10 排在 X2 之前及完整顺序（tags 浮层在四个 id 被念到时逐个弹出）；第 23 页第 11 句（“按这个顺序观看全部四个判定”）之后的 q1 预测两个最终计数器（3 对匹配、1 个不匹配），然后第 12-16 句揭晓四个判定和计数——计数器组件一直隐藏到第一次揭晓（@A0v），因此不会泄露答案。与 LESSON_PLANS.md 的偏差：计划中的 pair: 摄像机关键帧在这份实例下恰好解析为 FULL（两列跨度 x 40..920，因此每个 pair 镜头都被 clamp 到整舞台——第 2、3 部分也记录了同样的情况），它们视觉上无效，且因产生 move-cut-short 警告而被删除；对 pair 的聚焦由 hl 光环、引擎的逐次揭晓高亮和判定徽章承担。课程门禁：以回答第 3 部分的收尾问题开场（第 21 页第 1 句）；实验 06 的绑定表和第 2 部分的类型规则只被引用，从不重新教授（零重叠）；任何地方都不出现实验 08+ 的概念（引脚、网络比较、引擎）——Handoff 钩子属于第 5 部分；收尾问题预告第 5 部分的未绑定器件情况，而该情况归实验 07 所有。本地化路由：storyboard 设计、锚点、检查点放置和调试都留在 Flash 会话中；FR/ZH 显示字符串由 lab-localizer 子代理审阅（集成 7 处修正）；q1 的文本在检查点移动后于会话内修订，采用相同术语翻译。"
+ }
+}

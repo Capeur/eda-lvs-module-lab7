@@ -1,0 +1,101 @@
+{
+  "module": "module03-01-device-match",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "On the canonical tiny_lvs instance (X0→mn1, X1→mp1, types agreeing), what are count and mismatchCount?",
+      "choices": [
+        "count=2, mismatchCount=0",
+        "count=1, mismatchCount=1",
+        "count=0, mismatchCount=2",
+        "count=4, mismatchCount=0"
+      ],
+      "answer": 0,
+      "explain": "Both bound pairs agree on type, so both entries land in matched[]: count = len(matched) = 2 and mismatchCount = len(mismatches) = 0 (checker golden for tiny_lvs)."
+    },
+    {
+      "id": "q2",
+      "question": "In type_flip.json, X1 is bound to mp1 but X1's layout type is nmos while mp1 is pmos. What is the verdict for that pair?",
+      "choices": [
+        "It matches — the binding already names mp1",
+        "It is a mismatch — the two types disagree",
+        "It is ignored — X1 has no binding entry",
+        "It raises an error"
+      ],
+      "answer": 1,
+      "explain": "A binding is only a claim. The verdict is ok = (layout.type == schematic.type) = (nmos == pmos) = false, so the entry goes to mismatches[] (checker golden for type_flip)."
+    },
+    {
+      "id": "q3",
+      "question": "Still on type_flip.json, what are count and mismatchCount?",
+      "choices": [
+        "count=2, mismatchCount=0",
+        "count=1, mismatchCount=1",
+        "count=1, mismatchCount=0",
+        "count=0, mismatchCount=2"
+      ],
+      "answer": 1,
+      "explain": "X0→mn1 agrees (matched), X1→mp1 disagrees (mismatches): count = 1, mismatchCount = 1 (checker golden for type_flip)."
+    },
+    {
+      "id": "q4",
+      "question": "In the type_flip.json mismatch entry for X1→mp1, which type does the entry's \"type\" field record?",
+      "choices": [
+        "pmos — mp1's schematic type",
+        "nmos — X1's layout type",
+        "both types, side by side",
+        "no type at all"
+      ],
+      "answer": 1,
+      "explain": "The entry is {layout, schematic, type, ok} and \"type\" is always the LAYOUT device's type, also on disagreement: the X1 entry records nmos (checker golden for type_flip)."
+    },
+    {
+      "id": "q5",
+      "question": "In sort_order.json the binding file order is x1, X2, X10, A0. Which pair is processed FIRST?",
+      "choices": [
+        "x1→mp2",
+        "X2→mn2",
+        "X10→mn1",
+        "A0→mp1"
+      ],
+      "answer": 3,
+      "explain": "Pairs are processed in code-point-sorted layout-id order: A0 < X10 < X2 < x1 (uppercase A and X sort before lowercase x; X10 < X2 because '1' < '2'), so A0→mp1 is first (checker golden for sort_order)."
+    },
+    {
+      "id": "q6",
+      "question": "Still on sort_order.json, what are count and mismatchCount?",
+      "choices": [
+        "count=4, mismatchCount=0",
+        "count=3, mismatchCount=1",
+        "count=2, mismatchCount=2",
+        "count=3, mismatchCount=0"
+      ],
+      "answer": 1,
+      "explain": "A0→mp1, X2→mn2 and x1→mp2 agree on type; X10 (pmos) → mn1 (nmos) disagrees: count = 3, mismatchCount = 1 (checker golden for sort_order)."
+    },
+    {
+      "id": "q7",
+      "question": "In unbound_device.json, layout device X2 and schematic device mn2 have no binding entry. Where do they appear in the result?",
+      "choices": [
+        "In matched[]",
+        "In mismatches[]",
+        "Nowhere — unbound devices are ignored",
+        "They raise an error"
+      ],
+      "answer": 2,
+      "explain": "Only bound pairs are checked. Unbound devices are not matched, not mismatches, not counted — the result is identical to tiny_lvs: count=2, mismatchCount=0 (checker golden for unbound_device)."
+    },
+    {
+      "id": "q8",
+      "question": "In dangling_layout.json the binding references X9, which does not exist in the layout. What does a correct implementation do?",
+      "choices": [
+        "Crashes with a raw KeyError",
+        "Skips the X9 pair and matches the remaining pairs",
+        "Counts X9 as a mismatch",
+        "Raises a clean ValueError naming 'X9' before producing any verdict"
+      ],
+      "answer": 3,
+      "explain": "Bindings are validated up front: the first dangling reference raises ValueError(\"binding references unknown layout device 'X9'\") — a clean error naming the id, never a raw crash, and no partial result (checker golden for dangling_layout)."
+    }
+  ]
+}

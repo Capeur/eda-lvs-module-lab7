@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh" data-lang="zh" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实验 07 — 器件匹配 · 面向 EDA 的 LVS</title>
+  <meta name="description" content="面向 EDA 的 LVS 课程的实验 07：器件匹配（绑定 + 类型一致），通过五个简短的动画课程讲述，配有交互式浏览器实验、Python 检查器和测验。">
+  <link rel="alternate" hreflang="en" href="../index.html">
+  <link rel="alternate" hreflang="fr" href="../fr/index.html">
+  <link rel="alternate" hreflang="zh" href="index.html">
+  <link rel="preload" href="../fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../page.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <span class="crumb">面向 EDA 的 LVS · <strong>实验 07</strong></span>
+      <nav class="toc" aria-label="本页内容">
+        <a href="#lessons">课程</a>
+        <a href="#lab">交互式实验</a>
+        <a href="#implement">实现</a>
+        <a href="#quiz">测验</a>
+        <a href="#transcript">转录文本</a>
+      </nav>
+      <div class="controls">
+        <nav class="langs" aria-label="语言">
+          <a href="../index.html" data-lang="en" class="" hreflang="en" lang="en">EN</a>
+          <a href="../fr/index.html" data-lang="fr" class="" hreflang="fr" lang="fr">FR</a>
+          <a href="index.html" data-lang="zh" class="on" hreflang="zh" lang="zh">中文</a>
+        </nav>
+        <button type="button" id="theme-toggle" class="theme-toggle" data-dark="深色" data-light="浅色" aria-label="切换浅色 / 深色主题" title="浅色 / 深色主题（会记住选择；也应用于课程和实验）">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <p class="eyebrow">实验 07 · 器件匹配</p>
+        <h1>器件匹配</h1>
+        <p class="lead">两个器件可以共享同一个绑定名称，却仍然是不同的种类。在实验 06 中，你把每个版图器件绑定到一个原理图名称——但绑定只是一种声明。本实验逐对验证这个声明：每一对绑定的器件在类型上是否一致？五个简短的动画课程讲述这个故事，然后浏览器实验让你自己运行匹配。</p>
+      </div>
+    </div>
+
+    <section id="lessons">
+    <div class="wrap wrap-wide">
+      <div class="card lessons-head">
+        <h2>动画课程</h2>
+        <p>五个简短的课程，在浏览器中实时绘制并由语音讲述。下一个会自动开始；出现问题时暂停并猜一猜。语音跟随本页的语言，每段课程下方的字幕菜单还提供其他语言和中文。</p>
+      </div>
+      <div class="card lessons-card">
+        <iframe class="lesson-player" src="lessons/index.html" title="动画课程" allow="autoplay; fullscreen; screen-wake-lock" allowfullscreen style="width:100%;border:0;min-height:700px"></iframe>
+      </div>
+      <script>
+addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+  if (f && e.source === f.contentWindow && e.data && e.data.lessonPlayer && e.data.ev === "height"
+      && !document.documentElement.classList.contains("pseudo-fs")
+      && !matchMedia("(orientation: landscape) and (max-height: 500px)").matches) f.style.height = e.data.h + 16 + "px"; });
+  addEventListener("message", (e) => { const f = document.querySelector(".lesson-player");
+    if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== "lesson-pseudo-fs") return;
+    const on = !!e.data.active;
+    document.documentElement.classList.toggle("pseudo-fs", on);
+    f.classList.toggle("pseudo-fs", on); });
+      </script>
+    </div>
+  </section>
+
+    <div class="wrap">
+    <section id="lab">
+      <h2>交互式实验</h2>
+      <div class="card lab-grid">
+        <a href="tools/device-match/index.html"><img src="img/lab-starter.webp" loading="lazy" alt="器件匹配浏览器实验：原理图和版图器件卡片、绑定表和挑战步骤条"></a>
+        <div>
+          <p>就在浏览器中运行它、玩转它：</p>
+          <ul>
+            <li>选择一个挑战步骤，按目标行的要求完成构建——翻转一个类型徽章、编辑绑定表——然后点击「运行匹配」。</li>
+<li>九个挑战检查你所构建的内容：精确的绑定表或翻转的类型，加上本次运行的判定和计数器（典型反相器上 2 个匹配 / 0 个不匹配）。</li>
+<li>用步进器逐对浏览判定，阅读完整的追踪表，并观看实时规则徽章（绑定、类型、未绑定）。</li>
+<li>自己试试边界情况：空表是有效的（0/0），未绑定器件被忽略，悬空引用会以清晰的错误停止运行。</li>
+          </ul>
+          <p>页面加载、步骤点击、预设或学习揭示都不会通过任何挑战——只有你自己的构建、由你运行，才有效。运行之后再编辑会取消该次运行的判定。</p>
+          <div class="btns"><a class="btn primary" href="tools/device-match/index.html">打开实验</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="implement">
+      <h2>实现（路径 A）</h2>
+      <p>自己编写 <code>validate_binding</code> 和 <code>match_devices</code>，依据书面规则 R1–R7，并用黄金值检验它们。下面的命令在<a href="https://github.com/yongfu-li/eda-learning">课程仓库</a>中运行，位置为 <code>courses/learn_lvs/module03-01-device-match/</code>。</p>
+      <div class="files">
+        <a href="../examples/tiny_lvs.json" download><code>tiny_lvs.json</code><small>典型的微型反相器：原理图、版图和绑定表</small></a>
+<a href="../examples/match_devices_check.py" download><code>match_devices_check.py</code><small>黄金值自查；--impl 检查你的代码，--vs-node 与 JavaScript 比较</small></a>
+<a href="../examples/match_node.mjs" download><code>match_node.mjs</code><small>同一个匹配器的 JavaScript 版本（供 --vs-node 使用）</small></a>
+<a href="../examples/type_flip.json" download><code>type_flip.json</code><small>一个被翻转的类型把匹配变成不匹配（1/1）</small></a>
+<a href="../examples/sort_order.json" download><code>sort_order.json</code><small>四对：码点顺序，而非文件顺序（3/1，A0 排第一）</small></a>
+<a href="../examples/unbound_device.json" download><code>unbound_device.json</code><small>未绑定器件被忽略——计数器与 tiny_lvs 相同</small></a>
+<a href="../examples/empty_binding.json" download><code>empty_binding.json</code><small>空绑定表是有效的：0/0，没有错误</small></a>
+<a href="../examples/dangling_layout.json" download><code>dangling_layout.json</code><small>悬空的版图引用：指名 X9 的清晰错误</small></a>
+<a href="../examples/dangling_schematic.json" download><code>dangling_schematic.json</code><small>悬空的原理图引用：指名 mn9 的清晰错误</small></a>
+      </div>
+      <div class="card md">
+        <h1>示例 — 器件匹配（learn_lvs 实验 07）</h1>
+<h2>目标</h2>
+<blockquote>
+<p><strong>衔接（来自实验 06）：</strong> 在实验 06 中，你把每个版图器件绑定到一个原理图名称——但
+绑定只是一种声明。实验 07 来验证它：每一对绑定在器件类型上是否一致？</p>
+</blockquote>
+<p>给定原理图器件、版图器件和绑定表（在实验 06 中构建），对每一个<strong>绑定对</strong>判定两个器件在<strong>类型</strong>上是否一致，并产生带计数器的 <code>matched[]</code> /
+<code>mismatches[]</code> 划分。绑定只是一种声明——本模块验证它。</p>
+<p>范围（课程地图）：图构建和绑定表本身属于之前的实验；匹配之后的任何
+连通性比较属于之后的实验，超出此处范围。</p>
+<h2>API</h2>
+<pre><code class="language-python">validate_binding(data)  # -&gt; None, or raises ValueError with the exact R5 message
+match_devices(data)     # -&gt; {&quot;matched&quot;: [entry, ...], &quot;mismatches&quot;: [entry, ...],
+                         #     &quot;count&quot;: int, &quot;mismatch_count&quot;: int}
+</code></pre>
+<ul>
+<li><code>data</code> 是从 <code>examples/*.json</code> 文件加载的实例字典（与
+  <code>courses/learn_lvs/common/solvers.py</code> 相同的调用约定，因此可以比较）。</li>
+<li><code>entry = {"layout": str, "schematic": str, "type": str, "ok": bool}</code>——恰好这四个键。
+  <code>"type"</code> 是<strong>版图</strong>器件的类型，两种类型不一致时也如此。</li>
+<li><code>"mismatchCount"</code> 也被接受；线格式（<code>--json</code>）始终拼写为 camelCase。</li>
+<li>在悬空引用或缺少绑定表时，抛出带确切 R5 消息的 <code>ValueError</code>。</li>
+</ul>
+<h2>规则（准确写出）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>绑定对按<strong>码点排序的版图 id 顺序</strong>处理（Python <code>sorted()</code>）：绝不是文件顺序，绝不是区域/数值排序，绝不是把对字符串化后再排序。<code>["X0","x1","A","a"]</code> → <code>["A","X0","a","x1"]</code>；<code>["X1","X10","X2"]</code> → <code>["X1","X10","X2"]</code>；<code>["X1","X1+"]</code> → <code>["X1","X1+"]</code>（前缀排在前面）；星形平面 id 按真实码点排序，而不是 UTF-16 码元。</td>
+</tr>
+<tr>
+<td>R2</td>
+<td><code>ok = (layout.type == schematic.type)</code>；条目记录<strong>版图</strong>类型。仅有名字绑定<strong>不</strong>算匹配。</td>
+</tr>
+<tr>
+<td>R3</td>
+<td><code>ok</code> 条目追加到 <code>matched[]</code>，其余追加到 <code>mismatches[]</code>，各自按处理顺序；<code>count = len(matched)</code>，<code>mismatchCount = len(mismatches)</code>。</td>
+</tr>
+<tr>
+<td>R4</td>
+<td><strong>没有绑定条目的器件被忽略</strong>——不匹配，不属于不匹配，不计数。</td>
+</tr>
+<tr>
+<td>R5</td>
+<td><strong>提前验证</strong>：第一个悬空引用（码点顺序，先检查版图 id）抛出 <code>ValueError("binding references unknown layout device '&lt;id&gt;'")</code> / <code>("... unknown schematic device '&lt;id&gt;'")</code>；缺少绑定表抛出 <code>ValueError("missing binding.devices table")</code>；存在但为空的表 <code>{}</code> 是有效的，匹配 0/0。绝不是原始的 <code>KeyError</code>/<code>TypeError</code>。</td>
+</tr>
+<tr>
+<td>R6</td>
+<td><code>--json</code> 线文档<strong>恰好</strong>携带匹配场景的键（<code>{schematic, layout, binding, match}</code>；卡片 <code>{id, type, pins}</code>；<code>binding {devices}</code> 仅此；<code>match {matched, mismatches, count, mismatchCount}</code>；条目 <code>{layout, schematic, type, ok}</code>）。每个键始终存在——缺失的值是显式的 <code>null</code> 或空容器，绝不丢弃。卡片保持文件顺序；绑定键按码点排序输出。仅匹配范围。</td>
+</tr>
+<tr>
+<td>R7</td>
+<td><strong>确定性</strong>：任何地方都没有 PRNG；Python 与 JS 双胞胎 0-DELTA 一致（<code>--vs-node</code>）。</td>
+</tr>
+</tbody>
+</table>
+<h2>伪代码</h2>
+<pre><code class="language-text">validate every binding.devices entry up front                    # R5
+for each layout id L in code-point-sorted binding.devices keys:  # R1
+    S   ← binding.devices[L]
+    ok  ← (layout[L].type == schematic[S].type)                  # R2
+    entry ← {layout: L, schematic: S, type: layout[L].type, ok: ok}
+    append entry to matched if ok else to mismatches             # R3
+count ← len(matched);  mismatchCount ← len(mismatches)           # R3
+devices with no binding entry never appear                       # R4
+</code></pre>
+<h2>黄金值表</h2>
+<p>粘贴自 <code>python3 examples/match_devices_check.py --show</code>（下面每个数字都来自
+检查器；在故意更改规则后用 <code>--dump-goldens</code> 重新生成）。</p>
+<h3>文件实例（<code>examples/*.json</code>）</h3>
+<table>
+<thead>
+<tr>
+<th>实例</th>
+<th>处理顺序（R1）</th>
+<th>黄金值结果</th>
+<th>为什么重要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tiny_lvs.json</code></td>
+<td>X0, X1</td>
+<td>matched: X0→mn1 (nmos, ok), X1→mp1 (pmos, ok)；<strong>count=2, mismatchCount=0</strong></td>
+<td>典型反相器：两对绑定类型都一致。</td>
+</tr>
+<tr>
+<td><code>type_flip.json</code></td>
+<td>X0, X1</td>
+<td>matched: X0→mn1 (nmos, ok)；mismatches: X1→mp1（<strong>type=nmos</strong>, ok=false）；<strong>count=1, mismatchCount=1</strong></td>
+<td>类型检查让一对绑定翻转——只看名字的匹配会错误地放过 X1→mp1。条目记录的是<strong>版图</strong>类型（nmos），而不是 mp1 的 pmos。</td>
+</tr>
+<tr>
+<td><code>sort_order.json</code></td>
+<td>文件顺序 x1, X2, X10, A0 → <strong>A0, X10, X2, x1</strong></td>
+<td>matched: A0→mp1, X2→mn2, x1→mp2；mismatches: X10→mn1 (pmos vs nmos)；<strong>count=3, mismatchCount=1</strong></td>
+<td>码点顺序，而非文件顺序：<code>A0</code> &lt; <code>X10</code> &lt; <code>X2</code> &lt; <code>x1</code>（<code>A</code>&lt;<code>X</code>&lt;<code>x</code>；<code>X10</code>&lt;<code>X2</code> 因为 <code>1</code>&lt;<code>2</code>）。</td>
+</tr>
+<tr>
+<td><code>unbound_device.json</code></td>
+<td>X0, X1</td>
+<td>与 tiny_lvs 相同：<strong>count=2, mismatchCount=0</strong></td>
+<td>版图 X2 和原理图 mn2 没有绑定条目——它们无处出现（R4）。</td>
+</tr>
+<tr>
+<td><code>empty_binding.json</code></td>
+<td>（无）</td>
+<td>matched=[], mismatches=[]，<strong>count=0, mismatchCount=0</strong></td>
+<td>存在但为空的表是有效的：零对绑定匹配 0/0。</td>
+</tr>
+<tr>
+<td><code>dangling_layout.json</code></td>
+<td>X0, X9</td>
+<td><strong>清晰的 ValueError：<code>binding references unknown layout device 'X9'</code></strong></td>
+<td>提前验证指名悬空 id；根本不产生任何判定（R5）。</td>
+</tr>
+<tr>
+<td><code>dangling_schematic.json</code></td>
+<td>X0</td>
+<td><strong>清晰的 ValueError：<code>binding references unknown schematic device 'mn9'</code></strong></td>
+<td>一对的原理图一侧同样会被验证（R5）。</td>
+</tr>
+</tbody>
+</table>
+<h3>比较器探针（检查器内的代码探针——R1/R5/R6 的回归测试）</h3>
+<table>
+<thead>
+<tr>
+<th>探针</th>
+<th>黄金值</th>
+<th>为什么重要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mixed_case_sort</code></td>
+<td>顺序 <strong>A, X0, a, x1</strong>；count=4</td>
+<td>码点顺序把大写排在小写之前——区域排序会给出不同的顺序（Gate 0 D1）。</td>
+</tr>
+<tr>
+<td><code>prefix_keys</code></td>
+<td>顺序 <strong>X1, X10, X2</strong>；count=3</td>
+<td>前缀排在其扩展之前；然后 <code>1</code> &lt; <code>2</code>。</td>
+</tr>
+<tr>
+<td><code>prefix_pair_sort</code></td>
+<td>顺序 <strong>X1, X1+</strong>；count=2</td>
+<td>键排序，而非字符串化对排序：把 <code>"X1+,mp1"</code> 与 <code>"X1,mn1"</code> 当作字符串排序会颠倒它们（<code>+</code> &lt; <code>,</code>）。</td>
+</tr>
+<tr>
+<td><code>astral_codepoint</code></td>
+<td>顺序 <strong>X\uE000, X\U0001F600</strong>；count=2</td>
+<td>真实码点（0xE000 &lt; 0x1F600）；UTF-16 码元顺序会颠倒它们。</td>
+</tr>
+<tr>
+<td><code>type_mismatch</code></td>
+<td>mismatches: X0→mn1（<strong>type=pmos</strong>, ok=false）；<strong>count=1, mismatchCount=1</strong></td>
+<td>不一致时条目仍记录<strong>版图</strong>类型（R2）。</td>
+</tr>
+<tr>
+<td><code>null_pin_wire</code></td>
+<td>match 不变（count=2, mismatchCount=0）；线格式保留 <code>"G": null</code></td>
+<td>缺失的值在线格式上保持<strong>显式 null</strong>——绝不丢弃键（R6，Gate 0 D2/D3 策略）。</td>
+</tr>
+<tr>
+<td><code>missing_binding</code></td>
+<td><strong>清晰的 ValueError：<code>missing binding.devices table</code></strong></td>
+<td>完全没有 <code>binding</code> 部分——清晰的错误，而不是原始崩溃（R5）。</td>
+</tr>
+<tr>
+<td><code>missing_devices_key</code></td>
+<td><strong>清晰的 ValueError：<code>missing binding.devices table</code></strong></td>
+<td><code>binding</code> 存在但没有 <code>devices</code>——同样的清晰错误（R5）。</td>
+</tr>
+</tbody>
+</table>
+<h2>试试这些</h2>
+<pre><code class="language-bash">python3 examples/match_devices_check.py                  # every instance + probe, reference impl
+python3 examples/match_devices_check.py --show           # the rules + every golden table
+python3 examples/match_devices_check.py --instance examples/type_flip.json
+python3 examples/match_devices_check.py --impl my_match.py                        # check YOUR functions
+python3 examples/match_devices_check.py --impl examples/ok_impl.py                 # correct impl: all PASS
+python3 examples/match_devices_check.py --impl examples/wrong/wrong_name_only.py    # must FAIL
+python3 examples/match_devices_check.py --vs-node        # JS twin vs Python: 0-DELTA, live
+python3 examples/match_devices_check.py --json           # the match-scene data file (storyboard.md)
+python3 examples/match_devices_check.py --json --instance examples/dangling_layout.json
+#   -&gt; stderr: match: binding references unknown layout device 'X9'   (exit 1)
+python3 examples/match_devices_check.py --json-dir /tmp/lvs-bundle   # scene files + traces.json + seeds.json
+</code></pre>
+<h3>故意错误的实现（<code>examples/wrong/</code>）——每一个都必须失败</h3>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>破坏的规则</th>
+<th>实测结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wrong_name_only.py</code></td>
+<td>R2——从不比较类型（仅有绑定不算匹配）</td>
+<td>exit 1, 13 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_file_order.py</code></td>
+<td>R1——按文件顺序迭代绑定</td>
+<td>exit 1, 9 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_locale_sort.py</code></td>
+<td>R1 / Gate 0 D1——不区分大小写（区域风格）排序</td>
+<td>exit 1, 6 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_dangling_crash.py</code></td>
+<td>R5 / Gate 0 D4——没有提前验证，原始 <code>KeyError</code></td>
+<td>exit 1, 4 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_dropped_keys.py</code></td>
+<td>R6 / Gate 0 D2-D3——为空时丢弃键</td>
+<td>exit 1, 20 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_unbound_counted.py</code></td>
+<td>R4——把未绑定器件计入 <code>mismatch_count</code></td>
+<td>exit 1, 6 FAIL</td>
+</tr>
+<tr>
+<td><code>wrong_schematic_type.py</code></td>
+<td>R2——条目 <code>type</code> 记录原理图一侧</td>
+<td>exit 1, 7 FAIL</td>
+</tr>
+<tr>
+<td><code>ok_impl.py</code>（正确）</td>
+<td>无</td>
+<td>exit 0, <strong>130 PASS, 0 FAIL, 0 SKIP</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>入门提示（问<em>为什么</em>）</h2>
+<ol>
+<li>在 <code>sort_order.json</code> 中，为什么 X10 比 X2 先处理，而 A0 又为什么最先处理？</li>
+<li>在 <code>type_flip.json</code> 中绑定说 X1→mp1。为什么这一对仍然是不匹配——条目记录的是谁的类型？</li>
+<li>为什么 <code>unbound_device.json</code> 给出的计数器与 <code>tiny_lvs.json</code> 完全相同？</li>
+<li><code>empty_binding.json</code>（0/0）与缺少绑定表（清晰错误）之间有什么区别，为什么这条线划在那里？</li>
+<li>为什么悬空引用必须在产生任何判定<strong>之前</strong>被拒绝，而不是仅仅跳过那一对？</li>
+</ol>
+<blockquote>
+<p><strong>交接（到实验 08）：</strong> 类型一致是必要条件但不充分：两个器件可能在类型上匹配，而它们的引脚却落在错误的网络上。实验 08 在重命名后比较引脚连通性。</p>
+</blockquote>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <h2>测验</h2>
+      <p>关于本实验的 8 个快速问题。每题选一个答案，然后检查。</p>
+      <div class="card quiz" id="quiz-root"
+           data-check="检查我的答案" data-reset="重置" data-pass="通过"
+           data-fail="再试一次" data-true="对" data-false="错"></div>
+      <script type="application/json" id="quiz-data">{"module": "module03-01-device-match", "questions": [{"id": "q1", "question": "在典型的 tiny_lvs 实例上（X0→mn1、X1→mp1，类型一致），count 和 mismatchCount 分别是多少？", "choices": ["count=2, mismatchCount=0", "count=1, mismatchCount=1", "count=0, mismatchCount=2", "count=4, mismatchCount=0"], "answer": 0, "explain": "两对绑定类型都一致，所以两个条目都进入 matched[]：count = len(matched) = 2，mismatchCount = len(mismatches) = 0（tiny_lvs 的检查器黄金值）。"}, {"id": "q2", "question": "在 type_flip.json 中，X1 绑定到 mp1，但 X1 的版图类型是 nmos，而 mp1 是 pmos。这一对的判定是什么？", "choices": ["匹配——绑定已经命名了 mp1", "不匹配——两种类型不一致", "被忽略——X1 没有绑定条目", "会抛出错误"], "answer": 1, "explain": "绑定只是一种声明。判定为 ok = (layout.type == schematic.type) = (nmos == pmos) = false，所以条目进入 mismatches[]（type_flip 的检查器黄金值）。"}, {"id": "q3", "question": "仍然是 type_flip.json，count 和 mismatchCount 分别是多少？", "choices": ["count=2, mismatchCount=0", "count=1, mismatchCount=1", "count=1, mismatchCount=0", "count=0, mismatchCount=2"], "answer": 1, "explain": "X0→mn1 一致（匹配），X1→mp1 不一致（不匹配）：count = 1，mismatchCount = 1（type_flip 的检查器黄金值）。"}, {"id": "q4", "question": "在 type_flip.json 中 X1→mp1 的不匹配条目里，条目的 \"type\" 字段记录的是哪种类型？", "choices": ["pmos——mp1 的原理图类型", "nmos——X1 的版图类型", "两种类型，并排显示", "完全没有类型"], "answer": 1, "explain": "条目是 {layout, schematic, type, ok}，\"type\" 始终是版图器件的类型，不一致时也如此：X1 的条目记录 nmos（type_flip 的检查器黄金值）。"}, {"id": "q5", "question": "在 sort_order.json 中，绑定文件的顺序是 x1、X2、X10、A0。哪一对最先被处理？", "choices": ["x1→mp2", "X2→mn2", "X10→mn1", "A0→mp1"], "answer": 3, "explain": "各对按码点排序后的版图 id 顺序处理：A0 < X10 < X2 < x1（大写 A 和 X 排在小写 x 之前；X10 < X2 因为 '1' < '2'），所以 A0→mp1 排第一（sort_order 的检查器黄金值）。"}, {"id": "q6", "question": "仍然是 sort_order.json，count 和 mismatchCount 分别是多少？", "choices": ["count=4, mismatchCount=0", "count=3, mismatchCount=1", "count=2, mismatchCount=2", "count=3, mismatchCount=0"], "answer": 1, "explain": "A0→mp1、X2→mn2 和 x1→mp2 类型一致；X10（pmos）→ mn1（nmos）不一致：count = 3，mismatchCount = 1（sort_order 的检查器黄金值）。"}, {"id": "q7", "question": "在 unbound_device.json 中，版图器件 X2 和原理图器件 mn2 没有绑定条目。它们在结果中出现在哪里？", "choices": ["在 matched[] 中", "在 mismatches[] 中", "无处出现——未绑定器件被忽略", "它们会抛出错误"], "answer": 2, "explain": "只检查绑定的对。未绑定器件不匹配、不属于不匹配、也不计数——结果与 tiny_lvs 完全相同：count=2，mismatchCount=0（unbound_device 的检查器黄金值）。"}, {"id": "q8", "question": "在 dangling_layout.json 中，绑定引用了 X9，而版图中不存在 X9。正确的实现会做什么？", "choices": ["以原始的 KeyError 崩溃", "跳过 X9 这一对，匹配其余的对", "把 X9 计为不匹配", "在产生任何判定之前抛出指名 'X9' 的清晰 ValueError"], "answer": 3, "explain": "绑定会提前验证：第一个悬空引用抛出 ValueError(\"binding references unknown layout device 'X9'\")——一个指名 id 的清晰错误，绝不是原始崩溃，也没有部分结果（dangling_layout 的检查器黄金值）。"}]}</script>
+    </section>
+
+    <section id="transcript">
+      <details class="card transcript">
+        <summary>完整叙述转录文本</summary>
+        <h3>器件匹配</h3><p>两个器件可以共享同一个绑定名称，却仍然是不同的种类。在实验 06 中，你把每个版图器件都绑定到了一个原理图名称。但绑定只是一种声明。本实验逐对验证这个声明。让我们看看这个检查是如何工作的。到最后，你将自己运行它。</p>
+<h3>为什么要检查</h3><p>原理图是我们设计的东西。版图是实际制造出来的东西。如果两者不一致，我们拿到的芯片就不是我们想要的芯片。很晚才发现的不匹配代价高昂。匹配能及早发现它。</p>
+<h3>我们的微型反相器</h3><p>我们沿用之前同一个微型反相器。原理图有两个器件：mn1 和 mp1，mn1 是 nmos 器件，mp1 是 pmos 器件。版图也有两个器件：X0 和 X1。X0 是 nmos 器件。X1 是 pmos 器件。</p>
+<h3>绑定表</h3><p>实验 06 已经把 X0 绑定到 mn1，把 X1 绑定到 mp1。我们把那张表视为给定。本实验从不重建它。我们唯一的问题是每一对绑定是否真的一致。</p>
+<h3>名字不是匹配</h3><p>绑定只声称两个器件是同一个器件。但它并不证明这一点。任何人都可以在表中写一个名字。一个表项不需要任何代价。写一个名字很便宜。类型是关于硅片的事实。为了验证这个声明，我们要看两个器件上某个真实的东西。</p>
+<h3>类型</h3><p>我们看器件的类型。这里有两种类型：nmos 和 pmos。只有双方类型一致时，一对才匹配。所以 nmos 与 nmos 配对，pmos 与 pmos 配对。</p>
+<h3>暂停并猜一猜</h3><p>暂停并猜一猜：绑定说 X1 是 mp1。仅凭这个名字，足以称这一对为匹配吗？</p>
+<h3>不，不够</h3><p>不：仅凭名字不算匹配。工具会对每一对绑定问第二个问题。第一个问题是名字。第二个问题是类型。版图器件与它的原理图搭档类型相同吗？只有回答“是”才成为匹配。</p>
+<h3>为什么类型重要</h3><p>为什么要在意类型？nmos 器件和 pmos 器件的导电方式不同。把一个换成另一个会改变电路的行为。类型不同的两个器件不可互换。错误的类型是真正的 bug，而不是命名上的吹毛求疵。类型检查正是用来发现它的。</p>
+<h3>判定</h3><p>每一对绑定都会得到一个判定条目。条目有四个字段。它们是 layout、schematic、type 和 ok。字段 ok 说明两种类型是否一致。</p>
+<h3>谁的类型</h3><p>type 字段记录版图器件的类型。即使双方不一致也如此记录。所以条目总是显示版图的真实情况。</p>
+<h3>两个列表</h3><p>ok 的判定进入匹配列表。任何其他判定进入不匹配列表。两个计数器总结本次运行。一个计数匹配的对。另一个计数不匹配。</p>
+<h3>第一对</h3><p>第一对：X0 和 mn1。X0 是 nmos 器件，mn1 也是 nmos 器件。类型一致，所以 ok 为真。这一对进入匹配列表。</p>
+<h3>第二对</h3><p>第二对：X1 和 mp1。X1 是 pmos 器件，mp1 也是 pmos 器件。同样类型一致。这一对也进入匹配列表。</p>
+<h3>计数器</h3><p>两对都匹配了。计数是 2。不匹配计数是 0。对于这个反相器，每一对绑定都是真正的匹配。</p>
+<h3>暂停并猜一猜</h3><p>暂停并猜一猜：如果 X1 的类型被翻转为 nmos 会怎样？X1 和 mp1 这一对还会匹配吗？</p>
+<h3>不匹配</h3><p>不匹配：两种类型不同。版图一侧是 nmos。原理图一侧是 pmos。版图制造了错误种类的器件。所以这一对落入不匹配列表。一对匹配了。一对没有匹配。计数是 1。不匹配计数是 1。</p>
+<h3>条目说的是真话</h3><p>看看那一对的条目。它的 type 字段写着 nmos。这正是版图器件的类型，与规则承诺的完全一致。原理图一侧的类型在条目中无处出现。</p>
+<h3>只有类型改变了</h3><p>绑定没有改变。改变的只有 X1 的类型。一个被翻转的类型就足以让这一对失败。只看名字的检查本来会放这一对通过。不匹配列表保留了这一对及其条目，供你检查。</p>
+<h3>暂停并猜一猜</h3><p>暂停并猜一猜：一个文件中等待着四对绑定。文件按这个顺序列出 x1、X2、X10 和 A0。工具先检查哪一对？</p>
+<h3>A0 排第一</h3><p>A0 排第一。工具不使用文件顺序。它把版图名称当作纯文本，逐个字符排序。大写 A 排在大写 X 之前。而且大写字母排在小写字母之前。这种顺序叫做码点顺序。每次运行、每台机器上都是同样的顺序。</p>
+<h3>比较的是字符，不是数值</h3><p>排序比较的是字符，而不是数值。所以 X10 排在 X2 之前，因为字符 1 排在 2 之前。完整顺序是 A0、X10、X2 和 x1。</p>
+<h3>四个判定</h3><p>按这个顺序观看全部四个判定。A0 与 mp1：都是 pmos，匹配。X10 与 mn1：pmos 对 nmos，不匹配。X2 与 mn2：都是 nmos，匹配；x1 与 mp2：都是 pmos，匹配。计数是 3。不匹配计数是 1。</p>
+<h3>没有运气成分</h3><p>顺序是固定的，所以每次运行都以相同的序列给出相同的判定。这个检查中没有任何随机性。</p>
+<h3>暂停并猜一猜</h3><p>暂停并猜一猜：一个绑定只命名了部分器件。没有条目的器件会发生什么？</p>
+<h3>被忽略</h3><p>什么也不会：没有条目的器件会被直接忽略。它不匹配，也不属于不匹配。多出的版图器件和多出的原理图器件可以保持未绑定。它们在结果中无处出现。</p>
+<h3>计数器不动</h3><p>计数保持为 2。不匹配计数保持为 0。就像那些额外的器件根本不存在一样。</p>
+<h3>悬空引用</h3><p>现在看一个更糟的情况。绑定命名了一个不存在的器件。它说 X9 绑定到 mp1，但版图中没有器件 X9。工具在产生任何判定之前就停止。错误是清晰的，并且指名祸首。它说绑定引用了未知的版图器件 X9。不会出现部分结果。清晰的错误胜过原始的崩溃。</p>
+<h3>空表</h3><p>如果绑定表是空的会怎样？零对绑定给出零个判定。计数是 0，不匹配计数也是 0。没有对，没有判定，没有崩溃。空表是有效的，不是错误。</p>
+<h3>记住</h3><p>让我们记住关键思想。匹配需要绑定和相同的类型。未绑定的器件被忽略。悬空引用会以清晰的错误停止运行。而且处理顺序是固定的：码点顺序。</p>
+<h3>轮到你了</h3><p>在浏览器实验中，对我们的反相器运行匹配。你应该看到 2 对匹配和 0 个不匹配。在 Python 路径中，检查器给出同样的数字。然后试着翻转一个类型，观看不匹配出现。最后，试一个指向无处的绑定。每一次尝试都教会你一条规则。</p>
+<h3>匹配看不到什么</h3><p>我们的判定只看类型。它从不看器件的引脚。两个器件可以在类型上匹配，而它们的引脚却落在错误的网络上。</p>
+<h3>接下来</h3><p>这种局限正是下一个实验要解决的。实验 08 在重命名后检查引脚连通性。暂停并猜一猜：我们的判定从不检查什么？</p>
+      </details>
+    </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">面向 EDA 的 LVS 课程的实验 07，来自 <a href="https://github.com/yongfu-li/eda-learning">EDA Algorithms Platform</a>（CC BY 4.0）。评审构建，尚未合并进课程仓库。</div>
+  </footer>
+  <script>
+    // Keep the reader's place (#section) when switching language (the pill rewrites the URL language segment).
+    document.querySelectorAll("nav.langs a").forEach((a) =>
+      a.addEventListener("click", () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; })
+    );
+    // Light/Dark theme: persisted in localStorage ("site-theme") and synced live into the same-origin
+    // lesson player, the lesson pages and the lab via the "storage" event (they carry the same bootstrap).
+    (function () {
+      var KEY = "site-theme", root = document.documentElement, btn = document.getElementById("theme-toggle");
+      function sysDark() { return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+      function apply(t) {
+        root.dataset.theme = t;
+        if (btn) btn.textContent = t === "dark" ? btn.dataset.light : btn.dataset.dark;
+      }
+      var t = null; try { t = localStorage.getItem(KEY); } catch (e) {}
+      apply(t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light"));
+      if (btn) btn.addEventListener("click", function () {
+        var next = root.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(KEY, next); } catch (e) {}
+        apply(next);   // the storage event flips the iframes; this page flips here
+      });
+      window.addEventListener("storage", function (e) {
+        if (e.key !== KEY) return;
+        var v = e.newValue;
+        apply(v === "dark" || v === "light" ? v : (sysDark() ? "dark" : "light"));
+      });
+    })();
+  </script>
+  <script src="../quiz.js"></script>
+</body>
+</html>

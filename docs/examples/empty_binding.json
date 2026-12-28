@@ -1,0 +1,18 @@
+{
+  "notes": "Idea: a present-but-empty binding table is valid — zero bound pairs match 0/0, no crash. Golden: matched=[], mismatches=[], count=0, mismatchCount=0.",
+  "schematic": {
+    "devices": [
+      { "id": "mn1", "type": "nmos", "pins": { "G": "a", "D": "y", "S": "vss" } },
+      { "id": "mp1", "type": "pmos", "pins": { "G": "a", "D": "y", "S": "vdd" } }
+    ]
+  },
+  "layout": {
+    "devices": [
+      { "id": "X0", "type": "nmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vss" } },
+      { "id": "X1", "type": "pmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vdd" } }
+    ]
+  },
+  "binding": {
+    "devices": {}
+  }
+}

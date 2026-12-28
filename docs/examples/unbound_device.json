@@ -1,0 +1,20 @@
+{
+  "notes": "Idea: unbound devices are ignored. Layout device X2 and schematic device mn2 have no binding entry — they appear nowhere in the result. Golden is identical to tiny_lvs: count=2, mismatchCount=0.",
+  "schematic": {
+    "devices": [
+      { "id": "mn1", "type": "nmos", "pins": { "G": "a", "D": "y", "S": "vss" } },
+      { "id": "mp1", "type": "pmos", "pins": { "G": "a", "D": "y", "S": "vdd" } },
+      { "id": "mn2", "type": "nmos", "pins": { "G": "a", "D": "y", "S": "vss" } }
+    ]
+  },
+  "layout": {
+    "devices": [
+      { "id": "X0", "type": "nmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vss" } },
+      { "id": "X1", "type": "pmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vdd" } },
+      { "id": "X2", "type": "nmos", "pins": { "G": "net_a", "D": "net_y", "S": "net_vss" } }
+    ]
+  },
+  "binding": {
+    "devices": { "X0": "mn1", "X1": "mp1" }
+  }
+}

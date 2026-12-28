@@ -1,0 +1,766 @@
+{
+ "scene": "match",
+ "pageTitle": {
+  "en": "Lab 07 · Part 5: What the verdict never checks",
+  "fr": "Labo 07 · Partie 5 : Ce que le verdict ne vérifie jamais",
+  "zh": "实验 07 · 第 5 部分：判定从不检查什么"
+ },
+ "eyebrow": {
+  "en": "learn_lvs · Lab 07 device match · animated lesson",
+  "fr": "learn_lvs · Labo 07 correspondance des dispositifs · leçon animée",
+  "zh": "learn_lvs · 实验 07 器件匹配 · 动画课程"
+ },
+ "title": {
+  "en": "What the verdict never checks",
+  "fr": "Ce que le verdict ne vérifie jamais",
+  "zh": "判定从不检查什么"
+ },
+ "lede": {
+  "en": "Part 4 asked what happens to a device with no entry — now the tool answers. Watch the unbound cards stay out of both lists, predict the counters and the empty-table outcome before they are revealed, and see the one thing our verdict never checks.",
+  "fr": "La partie 4 demandait ce que devient un dispositif sans entrée — maintenant l'outil répond. Regardez les cartes non liées rester hors des deux listes, prédisez les compteurs et le cas de la table vide avant leur révélation, et découvrez la seule chose que notre verdict ne vérifie jamais.",
+  "zh": "第 4 部分问过没有条目的器件会怎样——现在工具给出答案。观看未绑定的卡片始终留在两个列表之外，在计数器和空表结果揭晓之前预测它们，并看看我们的判定从不检查的那一件事。"
+ },
+ "anchors": {
+  "unbound26": {
+   "slide": 26,
+   "en": "unbound",
+   "fr": "liés",
+   "zh": "未绑定"
+  },
+  "q0": {
+   "slide": 26,
+   "en": "result",
+   "fr": "résultat",
+   "zh": "出现",
+   "edge": "end"
+  },
+  "stays": {
+   "slide": 27,
+   "en": "stays",
+   "fr": "reste",
+   "zh": "保持"
+  },
+  "asIf": {
+   "slide": 27,
+   "en": "Exactly",
+   "fr": "Exactement",
+   "zh": "就像"
+  },
+  "worse": {
+   "slide": 28,
+   "en": "worse",
+   "fr": "pire",
+   "zh": "更糟"
+  },
+  "refs": {
+   "slide": 28,
+   "en": "references",
+   "fr": "référence",
+   "zh": "引用"
+  },
+  "q1": {
+   "slide": 29,
+   "en": "empty",
+   "fr": "vide",
+   "zh": "怎样",
+   "edge": "end"
+  },
+  "zeroPairs": {
+   "slide": 29,
+   "en": "zero",
+   "fr": "zéro",
+   "zh": "零"
+  },
+  "zeroCount": {
+   "slide": 29,
+   "en": "zero#2",
+   "fr": "zéro#2",
+   "zh": "0"
+  },
+  "valid": {
+   "slide": 29,
+   "en": "valid",
+   "fr": "valide",
+   "zh": "有效"
+  },
+  "remember": {
+   "slide": 30,
+   "en": "remember",
+   "fr": "Retenons",
+   "zh": "记住"
+  },
+  "match30": {
+   "slide": 30,
+   "en": "match",
+   "fr": "correspondance",
+   "zh": "匹配"
+  },
+  "unbound30": {
+   "slide": 30,
+   "en": "Unbound",
+   "fr": "liés",
+   "zh": "未绑定"
+  },
+  "dangling30": {
+   "slide": 30,
+   "en": "dangling",
+   "fr": "pendante",
+   "zh": "悬空"
+  },
+  "fixed30": {
+   "slide": 30,
+   "en": "fixed",
+   "fr": "fixe",
+   "zh": "固定"
+  },
+  "flip31": {
+   "slide": 31,
+   "en": "flipping",
+   "fr": "inverser",
+   "zh": "翻转"
+  },
+  "pins32": {
+   "slide": 32,
+   "en": "pins",
+   "fr": "broches",
+   "zh": "引脚"
+  },
+  "lab8": {
+   "slide": 33,
+   "en": "eight",
+   "fr": "huit",
+   "zh": "08"
+  }
+ },
+ "initial": {
+  "camera": "full",
+  "bind": 1,
+  "verdicts": 0,
+  "hl": [],
+  "dim": 1
+ },
+ "timeline": [
+  {
+   "at": "@unbound26",
+   "hl": [
+    "X2",
+    "mn2"
+   ]
+  },
+  {
+   "at": "@q0",
+   "dim": 0.25
+  },
+  {
+   "at": "@q0+2.9",
+   "dim": 1
+  },
+  {
+   "at": "@stays",
+   "verdicts": "all",
+   "hl": []
+  },
+  {
+   "at": "@asIf",
+   "hl": [
+    "X2",
+    "mn2"
+   ]
+  },
+  {
+   "at": "@worse",
+   "hl": []
+  },
+  {
+   "at": "@q1",
+   "dim": 0.25
+  },
+  {
+   "at": "@q1+2.9",
+   "dim": 1
+  },
+  {
+   "at": "@remember",
+   "dim": 0.12
+  },
+  {
+   "at": "slide:31",
+   "dim": 1
+  },
+  {
+   "at": "slide:33:end",
+   "dim": 0.25
+  }
+ ],
+ "show": [
+  {
+   "show": "counter",
+   "from": "@stays",
+   "to": "end"
+  }
+ ],
+ "widgets": {
+  "counter": {
+   "x": 64,
+   "y": 3
+  }
+ },
+ "overlays": [
+  {
+   "from": "start",
+   "to": "slide:27",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "**Ignored**",
+    "fr": "**Ignoré**",
+    "zh": "**忽略**"
+   }
+  },
+  {
+   "from": "slide:27",
+   "to": "slide:28",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "The counters do not **move**",
+    "fr": "Les compteurs ne **bougent** pas",
+    "zh": "计数器不**动**"
+   }
+  },
+  {
+   "from": "slide:28",
+   "to": "slide:29",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "A **dangling** reference",
+    "fr": "Une référence **pendante**",
+    "zh": "**悬空**引用"
+   }
+  },
+  {
+   "from": "@refs",
+   "to": "slide:29",
+   "x": 36,
+   "y": 62,
+   "width": 27,
+   "type": "tag",
+   "text": {
+    "en": "binding references unknown layout device 'X9'",
+    "fr": "la liaison référence un dispositif du layout inconnu 'X9'",
+    "zh": "绑定引用了未知的版图器件 'X9'"
+   }
+  },
+  {
+   "from": "slide:29",
+   "to": "slide:30",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "An **empty** table",
+    "fr": "Une table **vide**",
+    "zh": "**空**表"
+   }
+  },
+  {
+   "from": "@zeroPairs",
+   "to": "slide:30",
+   "x": 36,
+   "y": 62,
+   "width": 27,
+   "type": "tags",
+   "items": [
+    {
+     "text": {
+      "en": "0 matched · 0 mismatches",
+      "fr": "0 correspondance · 0 désaccord",
+      "zh": "0 对匹配 · 0 个不匹配"
+     },
+     "at": "@zeroCount"
+    },
+    {
+     "text": {
+      "en": "valid, not an error",
+      "fr": "valide, pas une erreur",
+      "zh": "有效，不是错误"
+     },
+     "at": "@valid"
+    }
+   ]
+  },
+  {
+   "from": "slide:30",
+   "to": "slide:31",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "**Remember**",
+    "fr": "**Retenons**",
+    "zh": "**记住**"
+   }
+  },
+  {
+   "from": "@remember",
+   "to": "slide:31",
+   "x": 30,
+   "y": 22,
+   "type": "vocab",
+   "items": [
+    {
+     "k": {
+      "en": "Match",
+      "fr": "Correspondance",
+      "zh": "匹配"
+     },
+     "text": {
+      "en": "binding plus equal type",
+      "fr": "liaison plus type égal",
+      "zh": "绑定加类型相同"
+     },
+     "at": "@match30"
+    },
+    {
+     "k": {
+      "en": "Unbound",
+      "fr": "Non lié",
+      "zh": "未绑定"
+     },
+     "text": {
+      "en": "ignored",
+      "fr": "ignoré",
+      "zh": "被忽略"
+     },
+     "at": "@unbound30"
+    },
+    {
+     "k": {
+      "en": "Dangling",
+      "fr": "Pendant",
+      "zh": "悬空"
+     },
+     "text": {
+      "en": "clean error, up front",
+      "fr": "erreur propre, dès le départ",
+      "zh": "清晰的错误，提前停止"
+     },
+     "at": "@dangling30"
+    },
+    {
+     "k": {
+      "en": "Order",
+      "fr": "Ordre",
+      "zh": "顺序"
+     },
+     "text": {
+      "en": "code-point, fixed",
+      "fr": "points de code, fixe",
+      "zh": "码点顺序，固定"
+     },
+     "at": "@fixed30"
+    }
+   ]
+  },
+  {
+   "from": "slide:31",
+   "to": "slide:32",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Your **turn**",
+    "fr": "À vous de **jouer**",
+    "zh": "轮到**你**了"
+   },
+   "sub": {
+    "en": "{click a layout card to flip its type live@flip31}",
+    "fr": "{cliquez sur une carte du layout pour inverser son type@flip31}",
+    "zh": "{点击版图卡片实时翻转其类型@flip31}"
+   }
+  },
+  {
+   "from": "slide:32",
+   "to": "slide:33",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "Types **only**",
+    "fr": "Les **types** seulement",
+    "zh": "只看**类型**"
+   }
+  },
+  {
+   "from": "@pins32",
+   "to": "slide:33",
+   "x": 3,
+   "y": 89,
+   "type": "tag",
+   "text": {
+    "en": "pins not checked",
+    "fr": "broches non vérifiées",
+    "zh": "不检查引脚"
+   }
+  },
+  {
+   "from": "slide:33",
+   "to": "end",
+   "x": 3,
+   "y": 4,
+   "type": "headline",
+   "text": {
+    "en": "**Next**",
+    "fr": "**Ensuite**",
+    "zh": "**接下来**"
+   },
+   "sub": {
+    "en": "{Lab 08: pin connectivity after renaming@lab8}",
+    "fr": "{Labo 08 : connectivité des broches après renommage@lab8}",
+    "zh": "{实验 08：重命名后检查引脚连通性@lab8}"
+   }
+  },
+  {
+   "from": "@q0+0.7",
+   "to": "@q0+2.9",
+   "type": "question",
+   "q": 0
+  },
+  {
+   "from": "@q1+0.7",
+   "to": "@q1+2.9",
+   "type": "question",
+   "q": 1
+  },
+  {
+   "from": "slide:33:end+0.3",
+   "to": "end",
+   "type": "question"
+  }
+ ],
+ "questions": [
+  {
+   "at": "@q0+0.7",
+   "text": {
+    "en": "An extra card sits unbound on each side, with no arrow. Before the verdicts appear, **predict both counters** — matched and mismatches.",
+    "fr": "Une carte en trop reste non liée de chaque côté, sans flèche. Avant que les verdicts n'apparaissent, **prédisez les deux compteurs** — correspondances et désaccords.",
+    "zh": "两侧各多出一张未绑定的卡片，没有箭头。在判定出现之前，**预测两个计数器**——匹配与不匹配。"
+   },
+   "hint": {
+    "en": "Only bound pairs get a verdict — follow the arrows and compare the two type badges each arrow joins.",
+    "fr": "Seules les paires liées reçoivent un verdict — suivez les flèches et comparez les deux badges de type que chaque flèche relie.",
+    "zh": "只有绑定的对才会得到判定——沿着箭头，比较每条箭头连接的两个类型徽章。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "3 matched · 0 mismatches",
+      "fr": "3 correspondances · 0 désaccord",
+      "zh": "3 对匹配 · 0 个不匹配"
+     },
+     "reply": {
+      "en": "No: a match needs a binding entry, and the unbound cards have none — type agreement alone is not a match. Watch the verdicts land.",
+      "fr": "Non : une correspondance a besoin d'une entrée de liaison, et les cartes non liées n'en ont pas — l'accord de type seul ne suffit pas. Regardez les verdicts tomber.",
+      "zh": "不对：匹配需要绑定条目，而未绑定的卡片没有条目——仅类型一致不算匹配。观看判定逐个落下。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X2"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "2 matched · 0 mismatches",
+      "fr": "2 correspondances · 0 désaccord",
+      "zh": "2 对匹配 · 0 个不匹配"
+     },
+     "reply": {
+      "en": "Right: only the two bound pairs are checked, and both agree on type. Watch the verdicts land and the counters stay.",
+      "fr": "Exact : seules les deux paires liées sont vérifiées, et toutes deux sont d'accord sur le type. Regardez les verdicts tomber et les compteurs rester.",
+      "zh": "正确：只有两对绑定会被检查，而且它们的类型都一致。观看判定落下，计数器保持不变。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X0"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "2 matched · 1 mismatch",
+      "fr": "2 correspondances · 1 désaccord",
+      "zh": "2 对匹配 · 1 个不匹配"
+     },
+     "reply": {
+      "en": "No: an unbound device is neither matched nor a mismatch — it is ignored, so no counter moves for it.",
+      "fr": "Non : un dispositif non lié n'est ni une correspondance ni un désaccord — il est ignoré, donc aucun compteur ne bouge pour lui.",
+      "zh": "不对：未绑定的器件既不算匹配也不算不匹配——它会被忽略，所以不会让任何计数器变化。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "mn2"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "at": "@q1+0.7",
+   "text": {
+    "en": "The binding table is **empty** — zero entries, no arrows at all. Before the answer is spoken, **predict what the tool does**.",
+    "fr": "La table de liaison est **vide** — zéro entrée, aucune flèche. Avant que la réponse ne soit dite, **prédisez ce que fait l'outil**.",
+    "zh": "绑定表是**空的**——零个条目，没有任何箭头。在答案说出之前，**预测工具会做什么**。"
+   },
+   "hint": {
+    "en": "No entry is dangling here — nothing points nowhere. Think about what the tool iterates over.",
+    "fr": "Aucune entrée n'est pendante ici — rien ne pointe nulle part. Pensez à ce sur quoi l'outil itère.",
+    "zh": "这里没有悬空的条目——没有什么指向无处。想一想工具遍历的是什么。"
+   },
+   "options": [
+    {
+     "label": {
+      "en": "A clean error, like the dangling case",
+      "fr": "Une erreur propre, comme le cas pendant",
+      "zh": "像悬空情况一样的清晰错误"
+     },
+     "reply": {
+      "en": "No: no entry references a missing device, so there is nothing invalid to reject. The next sentences give the outcome.",
+      "fr": "Non : aucune entrée ne référence un dispositif manquant, il n'y a donc rien d'invalide à rejeter. Les phrases suivantes donnent le résultat.",
+      "zh": "不对：没有条目引用不存在的器件，因此没有需要拒绝的无效内容。接下来的句子会给出结果。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X0"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "0 matched · 0 mismatches — valid, no crash",
+      "fr": "0 correspondance · 0 désaccord — valide, sans plantage",
+      "zh": "0 对匹配 · 0 个不匹配——有效，不崩溃"
+     },
+     "reply": {
+      "en": "Right: zero bound pairs give zero verdicts, and an empty table is valid, not an error. Watch the tags appear.",
+      "fr": "Exact : zéro paire liée donne zéro verdict, et une table vide est valide, pas une erreur. Regardez les étiquettes apparaître.",
+      "zh": "正确：零对绑定给出零个判定，空表是有效的，不是错误。观看标签出现。"
+     },
+     "correct": true,
+     "reaction": {
+      "anim": {
+       "kind": "pulse",
+       "target": "X0"
+      }
+     }
+    },
+    {
+     "label": {
+      "en": "A raw crash — nothing to iterate over",
+      "fr": "Un plantage brut — rien à itérer",
+      "zh": "原始崩溃——没有可遍历的内容"
+     },
+     "reply": {
+      "en": "No: the tool handles the empty case cleanly — the next sentences say so explicitly.",
+      "fr": "Non : l'outil gère le cas vide proprement — les phrases suivantes le disent explicitement.",
+      "zh": "不对：工具会干净地处理空表情况——接下来的句子会明确说明。"
+     },
+     "correct": false,
+     "reaction": {
+      "anim": {
+       "kind": "shake",
+       "target": "X1"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "question": {
+  "at": "slide:33:end+0.3",
+  "text": {
+   "en": "Our verdict looks at types only. What does it **never** check?",
+   "fr": "Notre verdict ne regarde que les types. Que ne vérifie-t-il **jamais** ?",
+   "zh": "我们的判定只看类型。它**从不**检查什么？"
+  },
+  "hint": {
+   "en": "Look at slide 32.",
+   "fr": "Regardez la diapositive 32.",
+   "zh": "回看第 32 页。"
+  },
+  "options": [
+   {
+    "label": {
+     "en": "The pins",
+     "fr": "Les broches",
+     "zh": "引脚"
+    },
+    "reply": {
+     "en": "Right: the pins. Two devices can match on type while their pins land on the wrong nets. **Lab eight checks pin connectivity after renaming.**",
+     "fr": "Exact : les broches. Deux dispositifs peuvent correspondre par le type alors que leurs broches atterrissent sur les mauvais réseaux. **Le labo huit vérifie la connectivité des broches après renommage.**",
+     "zh": "正确：引脚。两个器件可以在类型上匹配，而它们的引脚却落在错误的网络上。**实验 08 在重命名后检查引脚连通性。**"
+    },
+    "correct": true,
+    "reaction": {
+     "anim": {
+      "kind": "pulse",
+      "target": "X0"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "The types",
+     "fr": "Les types",
+     "zh": "类型"
+    },
+    "reply": {
+     "en": "No: types are exactly what we checked.",
+     "fr": "Non : les types sont exactement ce que nous avons vérifié.",
+     "zh": "不对：类型正是我们检查的内容。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "X1"
+     }
+    }
+   },
+   {
+    "label": {
+     "en": "The names",
+     "fr": "Les noms",
+     "zh": "名字"
+    },
+    "reply": {
+     "en": "No: names come from the binding table of Lab six.",
+     "fr": "Non : les noms viennent de la table de liaison du labo six.",
+     "zh": "不对：名字来自实验 06 的绑定表。"
+    },
+    "correct": false,
+    "reaction": {
+     "anim": {
+      "kind": "shake",
+      "target": "X1"
+     }
+    }
+   }
+  ]
+ },
+ "chapters": [
+  {
+   "at": "start",
+   "title": {
+    "en": "Ignored",
+    "fr": "Ignoré",
+    "zh": "忽略"
+   }
+  },
+  {
+   "at": "slide:28",
+   "title": {
+    "en": "Clean errors",
+    "fr": "Erreurs propres",
+    "zh": "清晰的错误"
+   }
+  },
+  {
+   "at": "slide:30",
+   "title": {
+    "en": "Remember",
+    "fr": "Retenons",
+    "zh": "记住"
+   }
+  },
+  {
+   "at": "slide:33",
+   "title": {
+    "en": "Next",
+    "fr": "Ensuite",
+    "zh": "接下来"
+   }
+  }
+ ],
+ "claims": [
+  {
+   "device": "mn1",
+   "side": "schematic",
+   "type": "nmos"
+  },
+  {
+   "device": "mp1",
+   "side": "schematic",
+   "type": "pmos"
+  },
+  {
+   "device": "mn2",
+   "side": "schematic",
+   "type": "nmos"
+  },
+  {
+   "device": "X0",
+   "side": "layout",
+   "type": "nmos"
+  },
+  {
+   "device": "X1",
+   "side": "layout",
+   "type": "pmos"
+  },
+  {
+   "device": "X2",
+   "side": "layout",
+   "type": "nmos"
+  },
+  {
+   "pair": "X0",
+   "ok": true,
+   "type": "nmos",
+   "schematic": "mn1"
+  },
+  {
+   "pair": "X1",
+   "ok": true,
+   "type": "pmos",
+   "schematic": "mp1"
+  },
+  {
+   "matched": 2,
+   "mismatches": 0
+  }
+ ],
+ "pausing": {
+  "between": 0.55,
+  "scene": 0.9,
+  "question": 1.3,
+  "tail": 2.8
+ },
+ "pauses": [
+  {
+   "after": "@q0",
+   "sec": 3.0
+  },
+  {
+   "after": "@q1",
+   "sec": 3.0
+  }
+ ],
+ "note": {
+  "en": "Part 5 of 5 (slides 26-33). Data: build/lessons/part-5/data/unbound_device.json, emitted by examples/match_devices_check.py --json-dir (the unbound_device instance: the canonical inverter plus an unbound layout device X2 (nmos) and an unbound schematic device mn2 (nmos); binding X0->mn1, X1->mp1 only; golden identical to tiny_lvs — count=2, mismatchCount=0). The engine recomputes the match from schematic+layout+binding with the course core's matchDevices rule (code-point sort on the layout id) and verifies the file's match block both ways. The binding arrows carry over from Part 4 (bind: 1 from the start); the two unbound cards render with no arrow — the existing visual for 'ignored'. Two mid-part Pause & Predict checkpoints (standing UI requirements items 3-4), each a non-trivial pre-reveal prediction inside a synthesized 3.0 s silence with the scene dimmed to 0.25 for exactly the card window: q0 after slide 26 sentence 4 predicts both counter values before slide 27 reveals them (2 matched, 0 mismatches — the rule 'unbound = ignored' was just taught, but the values require reading the bound pairs' type badges and resisting the type-alone and unbound-as-mismatch misconceptions); q1 inside the pause after slide 29 sentence 16 ('What if the binding table is empty?') predicts the empty-table outcome before sentences 17-20 reveal it (0/0, valid, no crash — the dangling case just seen makes 'clean error' the tempting wrong answer). Curriculum gates: opens by answering Part 4's closing question (slide 26 sentence 1); the Lab 06 binding table and the Part 2 type rule are referenced only, never re-taught (zero overlap); the closing card delivers the Lab 08 Handoff hook (gate c) and no Lab 08+ concept (compare entries, matchedNets, lvsCompare/lvsEngine, benchmark metrics) appears anywhere (gate d). Localization routing: storyboard design, anchors (18, verified against all three transcripts with a findWords probe), checkpoint placement and debugging stayed in the Flash session; FR/ZH display strings reviewed by the lab-localizer subagent (55 FR + 55 ZH strings reviewed, 2 ZH corrections integrated: the S27 headline now matches the ZH transcript slide title, and the vocab item matches part 1's wording for the same EN source). Verification (measured on this build): check_lesson.py 0 errors, 0 warnings on the EN/FR/ZH silent drafts and on the three final pages (real voice, words=exact for en-US-AndrewMultilingualNeural / fr-FR-RemyMultilingualNeural / zh-CN-YunxiNeural at --rate=-4%; CJK anchors resolve exactly against edge-tts word boundaries); claims 9/9; the data file's match block recomputed all-equal both ways (6 entries); 3 checkpoints per language inside the synthesized silences (EN 16.1/63.4/148.6 s, FR 17.8/70.5/170.3 s, ZH 17.8/70.8/169.5 s); tools/test_site.py 290 checks, 0 failed (EN/FR/ZH 91 each plus 17 static, including every part-5 check in every language); viewport_audit.py 189 checks, 0 failed (portrait, landscape and desktop, both themes, all three languages; the v5.11.0 allow chain, landscape theater mode and pseudo-fullscreen relay are all green — the shell plumbing was already present, no patch needed).",
+  "fr": "Partie 5 sur 5 (diapositives 26-33). Données : build/lessons/part-5/data/unbound_device.json, émis par examples/match_devices_check.py --json-dir (l'instance unbound_device : l'onduleur canonique plus un dispositif du layout non lié X2 (nmos) et un dispositif du schéma non lié mn2 (nmos) ; liaison X0->mn1, X1->mp1 seulement ; golden identique à tiny_lvs — count=2, mismatchCount=0). Le moteur recalcule la correspondance à partir de schematic+layout+binding avec la règle matchDevices du cœur du cours (tri par points de code sur l'id du layout) et vérifie le bloc match du fichier dans les deux sens. Les flèches de liaison sont reprises de la partie 4 (bind: 1 dès le début) ; les deux cartes non liées n'ont aucune flèche — le visuel existant pour « ignoré ». Deux points de contrôle Pause & Prédire en milieu de partie (exigences UI permanentes items 3-4), chacun une prédiction non triviale avant révélation dans un silence synthétisé de 3,0 s avec la scène assombrie à 0,25 exactement pendant la fenêtre de la carte : q0 après la phrase 4 de la diapositive 26 prédit les deux valeurs des compteurs avant que la diapositive 27 ne les révèle (2 correspondances, 0 désaccord — la règle « non lié = ignoré » vient d'être enseignée, mais les valeurs exigent de lire les badges de type des paires liées et de résister aux misconceptions « type seul » et « non lié = désaccord ») ; q1 dans la pause après la phrase 16 de la diapositive 29 (« Et si la table de liaison est vide ? ») prédit le résultat du cas vide avant que les phrases 17-20 ne le révèlent (0/0, valide, sans plantage — le cas pendant vient d'être vu, ce qui rend « erreur propre » la mauvaise réponse tentante). Barrières de curriculum : s'ouvre en répondant à la question de clôture de la partie 4 (phrase 1 de la diapositive 26) ; la table de liaison du labo 06 et la règle de type de la partie 2 sont seulement référencées, jamais ré-enseignées (zéro chevauchement) ; la carte de clôture délivre le crochet Handoff du labo 08 (porte c) et aucun concept de labo 08+ (entrées de comparaison, matchedNets, lvsCompare/lvsEngine, métriques de benchmark) n'apparaît nulle part (porte d). Routage de localisation : le design du storyboard, les ancres (18, vérifiées contre les trois transcriptions avec une sonde findWords), le placement des points de contrôle et le débogage sont restés dans la session Flash ; les chaînes d'affichage FR/ZH relues par le sous-agent lab-localizer (55 chaînes FR + 55 ZH relues, 2 corrections ZH intégrées : le titre ZH de la diapositive 27 reprend le titre de la transcription ZH, et l'item de vocabulaire reprend la formulation de la partie 1 pour la même source EN). Vérification (mesurée sur ce build) : check_lesson.py 0 erreur, 0 avertissement sur les brouillons silencieux EN/FR/ZH et sur les trois pages finales (voix réelle, words=exact pour en-US-AndrewMultilingualNeural / fr-FR-RemyMultilingualNeural / zh-CN-YunxiNeural à --rate=-4% ; les ancres CJK se résolvent exactement sur les frontières de mots d'edge-tts) ; claims 9/9 ; le bloc match du fichier de données recalculé identique dans les deux sens (6 entrées) ; 3 points de contrôle par langue à l'intérieur des silences synthétisés (EN 16.1/63.4/148.6 s, FR 17.8/70.5/170.3 s, ZH 17.8/70.8/169.5 s) ; tools/test_site.py 290 vérifications, 0 échec (EN/FR/ZH 91 chacune plus 17 statiques, y compris chaque vérification de la partie 5 dans chaque langue) ; viewport_audit.py 189 vérifications, 0 échec (portrait, paysage et desktop, les deux thèmes, les trois langues ; la chaîne allow de la v5.11.0, le mode théâtre en paysage et le relais pseudo-plein-écran sont tous verts — la plomberie du shell était déjà présente, aucun patch nécessaire).",
+  "zh": "第 5 部分，共 5 部分（第 26-33 页）。数据：build/lessons/part-5/data/unbound_device.json，由 examples/match_devices_check.py --json-dir 生成（unbound_device 实例：规范反相器外加一个未绑定的版图器件 X2（nmos）和一个未绑定的原理图器件 mn2（nmos）；绑定仅 X0->mn1、X1->mp1；golden 与 tiny_lvs 相同——count=2、mismatchCount=0）。引擎根据 schematic+layout+binding，用课程核心的 matchDevices 规则（按版图 id 的码点排序）重新计算匹配，并双向验证文件中的 match 块。绑定箭头沿用第 4 部分（从一开始即 bind: 1）；两张未绑定卡片没有箭头——这正是“被忽略”的现有视觉表现。部分中段有两个“暂停并预测”检查点（UI 常设要求第 3-4 项），每个都是在合成的 3.0 秒静音中进行的非平凡揭晓前预测，场景恰好在卡片窗口内变暗到 0.25：第 26 页第 4 句之后的 q0 预测两个计数器的值，然后第 27 页揭晓（2 对匹配、0 个不匹配——“未绑定=被忽略”的规则刚教授过，但这些值需要读取绑定对的类型徽章，并抵制“仅看类型”和“未绑定算不匹配”两种误解）；第 29 页第 16 句（「如果绑定表是空的会怎样？」）之后的停顿中的 q1 预测空表结果，然后第 17-20 句揭晓（0/0、有效、不崩溃——刚讲过悬空情况，因此“清晰错误”是诱人的错误选项）。课程门禁：以回答第 4 部分的收尾问题开场（第 26 页第 1 句）；实验 06 的绑定表和第 2 部分的类型规则只被引用，从不重新教授（零重叠）；收尾卡片交付实验 08 的 Handoff 钩子（门禁 c），任何地方都不出现实验 08+ 的概念（比较条目、matchedNets、lvsCompare/lvsEngine、基准指标）（门禁 d）。本地化路由：storyboard 设计、锚点（18 个，已用 findWords 探针对照三份转录稿验证）、检查点放置和调试都留在 Flash 会话中；FR/ZH 显示字符串由 lab-localizer 子代理审阅（审阅 55 条 FR + 55 条 ZH 字符串，集成 2 处 ZH 修正：第 27 页标题改为匹配 ZH 转录稿的幻灯片标题，词汇条目改为匹配第 1 部分对同一 EN 原文的措辞）。 验证（在本次构建上实测）：check_lesson.py 在 EN/FR/ZH 静音草稿和三个最终页面上均为 0 错误、0 警告（真实语音，words=exact，en-US-AndrewMultilingualNeural / fr-FR-RemyMultilingualNeural / zh-CN-YunxiNeural，--rate=-4%；CJK 锚点能精确对齐 edge-tts 的词边界）；claims 9/9；数据文件中的 match 块双向重算完全一致（6 个条目）；每种语言在合成静音内有 3 个检查点（EN 16.1/63.4/148.6 s，FR 17.8/70.5/170.3 s，ZH 17.8/70.8/169.5 s）；tools/test_site.py 290 项检查，0 失败（EN/FR/ZH 各 91 项，另加 17 项静态检查，包含每种语言下第 5 部分的所有检查）；viewport_audit.py 189 项检查，0 失败（竖屏、横屏和桌面，两种主题，全部三种语言；v5.11.0 的 allow 链、横屏剧场模式和伪全屏中继全部通过——shell 的管线此前已就绪，无需打补丁）。"
+ }
+}
