@@ -253,6 +253,49 @@ export const STRINGS = {
         },
       ],
     },
+    guide: {
+      label: "Step 1 guided walkthrough",
+      guideMe: "Guide me (Step 1)",
+      skip: "Skip guide",
+      back: "Back",
+      next: "Next",
+      done: "Done",
+      redo: "Redo without guide",
+      tourCta: "Start Step 1 guide",
+      counter: "{i} / {n}",
+      steps: [
+        {
+          title: "Problem 1 — the goal",
+          body:
+            "Warm-up: run the match on the given inverter — the Lab 06 binding table, untouched. The goal line states the expected verdict: 2 matched pairs, 0 mismatches. This guide walks the resolution step by step and highlights each element involved; it never acts for you.",
+        },
+        {
+          title: "Inspect the schematic cards",
+          body:
+            "Left column: mn1 (nmos) and mp1 (pmos) — the inverter's pull-down and pull-up. Each card shows its id, its type badge and its pin→net labels (G→a, D→y, S→vss for mn1; S→vdd for mp1).",
+        },
+        {
+          title: "Inspect the layout cards",
+          body:
+            "Right column: X0 (nmos) and X1 (pmos) with their layout net labels (net_a, net_y, net_vss / net_vdd). Compare each layout device's type with the schematic device it is bound to.",
+        },
+        {
+          title: "Read the binding claims",
+          body:
+            "The given table claims X0 → mn1 and X1 → mp1 — the curved arrows on the board and the pair chips in the binding card. A binding is only a claim; the match run is what verifies it.",
+        },
+        {
+          title: "Run the match yourself",
+          body:
+            "Press {run} whenever you are ready — the guide never presses it for you, and its own clicks never reach the board. The engine processes the bound pairs in code-point order (R1) and compares the two types of each pair (R2); an edit after a run cancels it.",
+        },
+        {
+          title: "Read the verdict — why it passes",
+          body:
+            "Both claims hold: X0 nmos = mn1 nmos ✓ and X1 pmos = mp1 pmos ✓, so the run reports 2 matched / 0 mismatches (R3) and Problem 1 clears — the R1–R6 deck shows each rule's live badge. Now redo the step completely unassisted:",
+        },
+      ],
+    },
     hint: {
       runNoEdit:
         "Not cleared — this run scored {m} matched / {x} mismatches on the untouched starter. This step needs a build of your own: compare the goal line with the board, make an edit, then run again.",
@@ -495,6 +538,49 @@ export const STRINGS = {
         },
       ],
     },
+    guide: {
+      label: "Visite guidée de l'étape 1",
+      guideMe: "Guide-moi (étape 1)",
+      skip: "Passer le guide",
+      back: "Retour",
+      next: "Suivant",
+      done: "Terminé",
+      redo: "Refaire sans guide",
+      tourCta: "Démarrer le guide de l'étape 1",
+      counter: "{i} / {n}",
+      steps: [
+        {
+          title: "Problème 1 — l'objectif",
+          body:
+            "Échauffement : lancez la correspondance sur l'onduleur donné — la table de correspondance du Lab 06, intacte. La ligne d'objectif indique le verdict attendu : 2 paires correspondantes, 0 désaccord. Ce guide parcourt la résolution étape par étape et surligne chaque élément concerné ; il n'agit jamais à votre place.",
+        },
+        {
+          title: "Inspecter les cartes du schéma",
+          body:
+            "Colonne de gauche : mn1 (nmos) et mp1 (pmos) — le pull-down et le pull-up de l'onduleur. Chaque carte affiche son id, son badge de type et ses étiquettes broche→réseau (G→a, D→y, S→vss pour mn1 ; S→vdd pour mp1).",
+        },
+        {
+          title: "Inspecter les cartes du layout",
+          body:
+            "Colonne de droite : X0 (nmos) et X1 (pmos) avec leurs étiquettes de réseau layout (net_a, net_y, net_vss / net_vdd). Comparez le type de chaque dispositif layout avec celui du dispositif schéma auquel il est lié.",
+        },
+        {
+          title: "Lire les affirmations de liaison",
+          body:
+            "La table donnée affirme X0 → mn1 et X1 → mp1 — les flèches courbes du plateau et les puces de paire dans la carte de liaison. Une liaison n'est qu'une affirmation ; c'est l'exécution de la correspondance qui la vérifie.",
+        },
+        {
+          title: "Lancer la correspondance vous-même",
+          body:
+            "Appuyez sur {run} quand vous êtes prêt — le guide ne l'appuie jamais à votre place, et ses propres clics n'atteignent jamais le plateau. Le moteur traite les paires liées dans l'ordre des points de code (R1) et compare les deux types de chaque paire (R2) ; une modification après une exécution l'annule.",
+        },
+        {
+          title: "Lire le verdict — pourquoi ça passe",
+          body:
+            "Les deux affirmations tiennent : X0 nmos = mn1 nmos ✓ et X1 pmos = mp1 pmos ✓, donc l'exécution rapporte 2 correspondances / 0 désaccord (R3) et le Problème 1 est résolu — le jeu de règles R1–R6 montre le badge en direct de chaque règle. Réfaites maintenant l'étape entièrement sans aide :",
+        },
+      ],
+    },
     hint: {
       runNoEdit:
         "Pas encore réussi — cette exécution a obtenu {m} correspondances / {x} désaccords sur la construction de départ intacte. Cette étape exige une construction à vous : comparez la ligne d'objectif avec le plateau, faites une modification, puis relancez.",
@@ -730,6 +816,49 @@ export const STRINGS = {
           title: "重置、提示与沙盒",
           body:
             "「重置」恢复该步骤的初始构建 · 「提示」给出激活步骤的一点指点 · 「沙盒」打开带预设和学习揭示的自由练习（沙盒中的运行永远不会评估挑战）。随时可用页头中的「? 导览」按钮重播本导览。",
+        },
+      ],
+    },
+    guide: {
+      label: "第 1 步引导式讲解",
+      guideMe: "引导我（第 1 步）",
+      skip: "跳过指南",
+      back: "上一步",
+      next: "下一步",
+      done: "完成",
+      redo: "不看指南重做",
+      tourCta: "开始第 1 步指南",
+      counter: "{i} / {n}",
+      steps: [
+        {
+          title: "问题 1——目标",
+          body:
+            "热身：在给定的反相器上运行匹配——Lab 06 的绑定表，保持原样。目标行说明了预期的判定：2 对匹配、0 个不匹配。本指南逐步讲解整个求解过程并高亮每个涉及的元素；它永远不会替你操作。",
+        },
+        {
+          title: "查看原理图卡片",
+          body:
+            "左列：mn1（nmos）和 mp1（pmos）——反相器的下拉管和上拉管。每张卡片显示其 id、类型徽章和引脚→网络标签（mn1 为 G→a、D→y、S→vss；mp1 为 S→vdd）。",
+        },
+        {
+          title: "查看版图卡片",
+          body:
+            "右列：X0（nmos）和 X1（pmos），带有它们的版图网络标签（net_a、net_y、net_vss / net_vdd）。把每个版图器件的类型与它所绑定的原理图器件的类型进行对比。",
+        },
+        {
+          title: "读取绑定声明",
+          body:
+            "给定的表声称 X0 → mn1 和 X1 → mp1——即匹配板上的弯曲箭头和绑定卡片中的绑定对芯片。绑定只是一种声明；真正验证它的是匹配运行。",
+        },
+        {
+          title: "自己运行匹配",
+          body:
+            "准备好后按「{run}」——指南永远不会替你按下它，它自己的点击也永远不会到达匹配板。引擎按码点顺序处理已绑定的绑定对（R1），并比较每一对的两个类型（R2）；运行之后的编辑会使它失效。",
+        },
+        {
+          title: "读取判定——为什么通过",
+          body:
+            "两个声明都成立：X0 nmos = mn1 nmos ✓ 且 X1 pmos = mp1 pmos ✓，因此运行报告 2 对匹配 / 0 个不匹配（R3），问题 1 通过——R1–R6 规则面板显示每条规则的实时徽章。现在完全不借助指南重做这一步：",
         },
       ],
     },

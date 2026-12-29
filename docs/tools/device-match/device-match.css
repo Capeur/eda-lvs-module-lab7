@@ -200,6 +200,11 @@ body {
 .btn.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+/* Step 1 Guided Walkthrough entry row (Lab UX v2 item 11): contextual buttons that
+   only appear while Step 1 is active — kept out of the main action row. */
+.guide-row { margin: 6px 0 2px; }
+.guide-row .btn { border-style: dashed; }
+.guide-row[hidden] { display: none !important; }
 
 /* ---- match board (lesson "match" scene, made manipulable) ---- */
 .match-counters { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 12px; }

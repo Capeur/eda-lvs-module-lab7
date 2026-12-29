@@ -19,16 +19,32 @@ This script verifies, per language, against the LIVE built lab:
   E. contextual hints: a failed Run (step requiring an edit, run without one)
      shows the hint region with non-empty text; a trivial action (theme toggle)
      shows NO hint.
+  F. Step 1 Guided Walkthrough (Lab UX v2 item 11, auto-lab/reference/
+     step1-walkthrough.js): the "Guide me (Step 1)" entry button opens the
+     guide at 1/K; Next walks the numbered resolution steps 1/K..K/K with the
+     focus ring visible on each target (desktop + mobile 390x844); stepping
+     through NEVER auto-passes Step 1 (progress stays 0/N, status never pass);
+     the final card carries "Redo without guide", which closes the guide,
+     resets Step 1 to its starter state (0/N cleared, solved badge cleared)
+     and lets the user solve Step 1 unassisted to 1/N cleared; the persistent
+     redo button works the same after finishing; a Step 1 cleared DURING the
+     guide (the learner's own Run through the pass-through backdrop) is reset
+     by the final-card redo; the audit kill-switch hides the entry points.
 
 DOM contract (auto-lab/reference/spotlight-tour.js): #spotlight-tour overlay,
 #tour-popover, .tour-counter, #tour-ring, [data-tour-act=skip|next|back],
-#tour-redo, #context-hint. All selectors are CLI-overridable. Every scenario is
-guarded: a missing element records a FAIL and the run continues (a gate must
-fail cleanly, never crash). Exit 0 = all pass, 1 = any failure.
+#tour-redo, #context-hint. Walkthrough contract
+(auto-lab/reference/step1-walkthrough.js): #step1-guide overlay, #guide-popover,
+.guide-counter, #guide-ring, [data-guide-act=skip|next|back|redo], lab-rendered
+entry buttons (#guide-me, #guide-redo). All selectors are CLI-overridable.
+Every scenario is guarded: a missing element records a FAIL and the run
+continues (a gate must fail cleanly, never crash). Exit 0 = all pass, 1 = any
+failure.
 
 Usage (serve the built site first):
     python3 check_spotlight_tutorial.py --base http://127.0.0.1:8090 --tool device-match \
-        --storage-key lab07-tour-done --steps 6 --fail-step type-flip
+        --storage-key lab07-tour-done --steps 6 --fail-step type-flip \
+        --guide-steps 6 --guide-storage-key lab07-guide-done
 """
 from __future__ import annotations
 
@@ -62,6 +78,22 @@ def main() -> int:
     ap.add_argument("--step-active-selector", default=".step-bar button[aria-current='true'], .step-btn[aria-current='true']")
     ap.add_argument("--board-selector", default="#board-card")
     ap.add_argument("--progress-selector", default="#chal-progress, #progress-line")
+    ap.add_argument("--status-selector", default="#lab-status")
+    # ---- Step 1 Guided Walkthrough (scenario F; --no-guide opts out) ----
+    ap.add_argument("--no-guide", action="store_true", help="skip the Step 1 walkthrough scenarios")
+    ap.add_argument("--guide-steps", type=int, default=6)
+    ap.add_argument("--guide-storage-key", default="lab07-guide-done")
+    ap.add_argument("--guide-selector", default="#step1-guide")
+    ap.add_argument("--guide-popover-selector", default="#guide-popover")
+    ap.add_argument("--guide-counter-selector", default=".guide-counter")
+    ap.add_argument("--guide-ring-selector", default="#guide-ring")
+    ap.add_argument("--guide-next-selector", default='[data-guide-act="next"]')
+    ap.add_argument("--guide-skip-selector", default='[data-guide-act="skip"]')
+    ap.add_argument("--guide-redo-selector", default='[data-guide-act="redo"]')
+    ap.add_argument("--guide-me-selector", default="#guide-me")
+    ap.add_argument("--guide-persistent-redo-selector", default="#guide-redo")
+    ap.add_argument("--solve-clicks", default="#btn-run",
+                    help="comma-separated selectors clicked in order to solve Step 1 unassisted")
     args = ap.parse_args()
 
     base = args.base.rstrip("/")
@@ -259,6 +291,209 @@ def main() -> int:
                 ctx.close()
             except Exception as e:
                 check(f"{tag}: scenario Skip completed without crashing", False, str(e)[:120])
+
+            # ---- F. Step 1 Guided Walkthrough (Lab UX v2 item 11) ----
+            if not args.no_guide:
+                K = args.guide_steps
+                solve = [s.strip() for s in args.solve_clicks.split(",") if s.strip()]
+
+                def guide_open(pg) -> bool:
+                    el = pg.query_selector(args.guide_selector)
+                    return bool(el and el.is_visible())
+
+                def guide_counter(pg) -> str:
+                    el = pg.query_selector(args.guide_counter_selector)
+                    return (el.inner_text() or "").strip() if el else ""
+
+                def progress_n(pg):
+                    prog = pg.query_selector(args.progress_selector)
+                    ptext = (prog.inner_text() or "") if prog else ""
+                    m = re.search(r"(\d+)\s*/\s*(\d+)", ptext)
+                    return (int(m.group(1)), int(m.group(2))) if m else (None, None)
+
+                def status_pass(pg) -> bool:
+                    el = pg.query_selector(args.status_selector)
+                    return bool(el and "pass" in (el.get_attribute("class") or ""))
+
+                def boot_guide(pg):
+                    # tour dismissed via preset, but NO kill-switch: entry points visible
+                    pg.goto(url, wait_until="networkidle")
+                    pg.wait_for_timeout(700)
+
+                def tour_done_context(**kw):
+                    ctx = browser.new_context(**kw)
+                    ctx.add_init_script(
+                        f"try {{ localStorage.setItem('{args.storage_key}', 'done'); }} catch (e) {{}}")
+                    pg = ctx.new_page()
+                    pg.set_default_timeout(5000)
+                    return ctx, pg
+
+                try:
+                    # F1-F7: open, numbered walk + ring, never auto-passes, final-card redo, Esc
+                    ctx, pg = tour_done_context(viewport={"width": 1280, "height": 900})
+                    boot_guide(pg)
+                    me = pg.query_selector(args.guide_me_selector)
+                    check(f"{tag}/guide: 'Guide me (Step 1)' entry visible on Step 1",
+                          bool(me and me.is_visible()))
+                    check(f"{tag}/guide: entry clickable", safe_click(pg, args.guide_me_selector))
+                    pg.wait_for_timeout(300)
+                    check(f"{tag}/guide: opens at 1/{K}",
+                          guide_open(pg) and guide_counter(pg).replace(" ", "") == f"1/{K}",
+                          repr(guide_counter(pg)))
+                    ring = pg.query_selector(args.guide_ring_selector)
+                    rbox = ring.bounding_box() if ring else None
+                    check(f"{tag}/guide: focus ring visible on step 1",
+                          bool(rbox and rbox["width"] > 10 and rbox["height"] > 10), str(rbox))
+                    seen = [guide_counter(pg)]
+                    rings_ok = True
+                    for _ in range(2, K + 1):
+                        if not safe_click(pg, args.guide_next_selector):
+                            break
+                        pg.wait_for_timeout(250)
+                        seen.append(guide_counter(pg))
+                        rg = pg.query_selector(args.guide_ring_selector)
+                        rb = rg.bounding_box() if rg else None
+                        rings_ok = rings_ok and bool(rb and rb["width"] > 10)
+                    want = [f"{i}/{K}" for i in range(1, K + 1)]
+                    got = [s.replace(" ", "") for s in seen]
+                    check(f"{tag}/guide: counter walks 1/K..K/K", got == want, f"{got} != {want}")
+                    check(f"{tag}/guide: ring visible on every step", rings_ok)
+                    n0, _ = progress_n(pg)
+                    check(f"{tag}/guide: stepping through NEVER auto-passes Step 1 (progress 0/N)",
+                          n0 == 0, f"progress={n0}")
+                    check(f"{tag}/guide: status never pass during the walk", not status_pass(pg))
+                    redo_btn = pg.query_selector(args.guide_redo_selector)
+                    check(f"{tag}/guide: final card carries 'Redo without guide'",
+                          bool(redo_btn and redo_btn.is_visible()))
+                    pg.keyboard.press("Escape")
+                    pg.wait_for_timeout(250)
+                    check(f"{tag}/guide: Esc closes the guide", not guide_open(pg))
+                    ctx.close()
+                except Exception as e:
+                    check(f"{tag}/guide: scenario F1-F7 completed without crashing", False, str(e)[:120])
+
+                try:
+                    # F8-F10: final-card redo resets to starter; solve unassisted to 1/N;
+                    # the persistent redo button does the same after finishing.
+                    ctx, pg = tour_done_context(viewport={"width": 1280, "height": 900})
+                    boot_guide(pg)
+                    safe_click(pg, args.guide_me_selector)
+                    pg.wait_for_timeout(300)
+                    for _ in range(2, K + 1):
+                        safe_click(pg, args.guide_next_selector)
+                        pg.wait_for_timeout(200)
+                    check(f"{tag}/guide: on the final card before redo", guide_open(pg))
+                    check(f"{tag}/guide: final-card redo clickable", safe_click(pg, args.guide_redo_selector))
+                    pg.wait_for_timeout(300)
+                    check(f"{tag}/guide: redo closes the guide", not guide_open(pg))
+                    n1, _ = progress_n(pg)
+                    check(f"{tag}/guide: redo resets Step 1 to 0/N cleared", n1 == 0, f"progress={n1}")
+                    check(f"{tag}/guide: redo clears the status (not pass)", not status_pass(pg))
+                    for sel in solve:
+                        safe_click(pg, sel)
+                        pg.wait_for_timeout(400)
+                    n2, n2t = progress_n(pg)
+                    check(f"{tag}/guide: Step 1 solvable unassisted after redo (1/N cleared)",
+                          n2 == 1 and status_pass(pg), f"progress={n2}/{n2t} pass={status_pass(pg)}")
+                    stored = pg.evaluate(f"localStorage.getItem('{args.guide_storage_key}')")
+                    check(f"{tag}/guide: finishing persists localStorage[{args.guide_storage_key}]=done",
+                          stored == "done", repr(stored))
+                    prep = pg.query_selector(args.guide_persistent_redo_selector)
+                    check(f"{tag}/guide: persistent redo button visible on Step 1 after finishing",
+                          bool(prep and prep.is_visible()))
+                    check(f"{tag}/guide: persistent redo clickable",
+                          safe_click(pg, args.guide_persistent_redo_selector))
+                    pg.wait_for_timeout(300)
+                    n3, _ = progress_n(pg)
+                    check(f"{tag}/guide: persistent redo resets to 0/N and clears the solved badge",
+                          n3 == 0 and not status_pass(pg), f"progress={n3}")
+                    for sel in solve:
+                        safe_click(pg, sel)
+                        pg.wait_for_timeout(400)
+                    n4, _ = progress_n(pg)
+                    check(f"{tag}/guide: solvable again after persistent redo (1/N)",
+                          n4 == 1 and status_pass(pg), f"progress={n4}")
+                    ctx.close()
+                except Exception as e:
+                    check(f"{tag}/guide: scenario F8-F10 completed without crashing", False, str(e)[:120])
+
+                try:
+                    # F11: Step 1 cleared DURING the guide (the learner's own Run through
+                    # the pass-through backdrop) is reset by the final-card redo.
+                    ctx, pg = tour_done_context(viewport={"width": 1280, "height": 900})
+                    boot_guide(pg)
+                    safe_click(pg, args.guide_me_selector)
+                    pg.wait_for_timeout(300)
+                    for _ in range(2, K + 1):
+                        safe_click(pg, args.guide_next_selector)
+                        pg.wait_for_timeout(200)
+                    for sel in solve:
+                        safe_click(pg, sel)  # the learner acts while the guide is open
+                        pg.wait_for_timeout(400)
+                    n5, _ = progress_n(pg)
+                    check(f"{tag}/guide: learner's own Run during the guide clears Step 1 (1/N)",
+                          n5 == 1, f"progress={n5}")
+                    check(f"{tag}/guide: guide still open after the learner's Run", guide_open(pg))
+                    safe_click(pg, args.guide_redo_selector)
+                    pg.wait_for_timeout(300)
+                    n6, _ = progress_n(pg)
+                    check(f"{tag}/guide: final-card redo clears a badge earned during the guide (0/N)",
+                          n6 == 0 and not guide_open(pg) and not status_pass(pg), f"progress={n6}")
+                    ctx.close()
+                except Exception as e:
+                    check(f"{tag}/guide: scenario F11 completed without crashing", False, str(e)[:120])
+
+                try:
+                    # F12: mobile 390x844 hasTouch
+                    ctx, pg = tour_done_context(viewport={"width": 390, "height": 844},
+                                                has_touch=True, is_mobile=True)
+                    boot_guide(pg)
+                    me = pg.query_selector(args.guide_me_selector)
+                    check(f"{tag}/guide/mobile: entry visible", bool(me and me.is_visible()))
+                    try:
+                        pg.tap(args.guide_me_selector, timeout=4000)
+                    except Exception:
+                        pass
+                    pg.wait_for_timeout(300)
+                    check(f"{tag}/guide/mobile: guide opens", guide_open(pg))
+                    pop = pg.query_selector(args.guide_popover_selector)
+                    box = pop.bounding_box() if pop else None
+                    inside = bool(box and box["x"] >= -1 and box["y"] >= -1
+                                  and box["x"] + box["width"] <= 391 and box["y"] + box["height"] <= 845)
+                    check(f"{tag}/guide/mobile: popover fully inside 390x844", inside, str(box))
+                    overflow = pg.evaluate(
+                        "document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                    check(f"{tag}/guide/mobile: zero horizontal overflow with guide open",
+                          overflow <= 1, f"overflow={overflow}px")
+                    before = guide_counter(pg).replace(" ", "")
+                    try:
+                        pg.tap(args.guide_next_selector, timeout=4000)
+                    except Exception:
+                        pass
+                    pg.wait_for_timeout(250)
+                    after = guide_counter(pg).replace(" ", "")
+                    check(f"{tag}/guide/mobile: tap Next advances the counter",
+                          before == f"1/{K}" and after == f"2/{K}", f"{before} -> {after}")
+                    ctx.close()
+                except Exception as e:
+                    check(f"{tag}/guide: scenario F12 completed without crashing", False, str(e)[:120])
+
+                try:
+                    # F13: the audit kill-switch hides the entry points; the guide stays closed
+                    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+                    ctx.add_init_script(
+                        f"try {{ localStorage.setItem('{args.storage_key}', 'done');"
+                        f" localStorage.setItem('spotlight-tour-disabled', '1'); }} catch (e) {{}}")
+                    pg = ctx.new_page()
+                    pg.set_default_timeout(5000)
+                    boot_guide(pg)
+                    me = pg.query_selector(args.guide_me_selector)
+                    check(f"{tag}/guide: kill-switch hides the entry button",
+                          not me or not me.is_visible())
+                    check(f"{tag}/guide: kill-switch keeps the guide closed", not guide_open(pg))
+                    ctx.close()
+                except Exception as e:
+                    check(f"{tag}/guide: scenario F13 completed without crashing", False, str(e)[:120])
 
         browser.close()
 

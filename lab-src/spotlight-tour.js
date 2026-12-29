@@ -3,19 +3,6 @@
    hint host for eda-learning browser labs (Lab UX v2 standing rule, added
    2026-12-29 after the learn_lvs Lab 07 post-publish UX audit).
 
-   This is the Lab 07 vendored copy of ~/.vibe/skills/auto-lab/reference/
-   spotlight-tour.js (labs must be self-contained; built docs cannot import from
-   ~/.vibe/skills). Adaptations vs the reference, all UI-only:
-     - a step's `target` may be a selector string OR an array of selector
-       strings; the focus ring then surrounds the union of the targets'
-       bounding boxes (Lab 07 uses it for "both device columns",
-       "binding card + SVG arrows", "verdict list + rule deck" and the
-       "Reset / Hint / Sandbox" button triple);
-     - the popover is clamped fully inside the viewport on every placement
-       (hard guarantee for the 390x844 zero-overflow audit);
-     - scrollIntoView uses behavior "auto" (instant) so the ring lands
-       deterministically on the target for the Playwright audits.
-
    Styled STRICTLY with the canonical shell tokens (lesson-animator/reference/
    shell-tokens.css): --bg --surface --surface-2 --border --text --muted
    --accent --accent-hover --accent-soft --accent-ink. No hardcoded colors
@@ -37,6 +24,10 @@
          [data-tour-act=skip]   "Skip tutorial" button (Esc does the same)
      #tour-redo                 persistent "? Tour" button in the lab HUD
      #context-hint              inline contextual-hint region (data-kind info|warn|ok)
+     [data-tour-act=cta]        optional per-step call-to-action button (e.g. "Start
+                                Step 1 guide" on the last card — Lab UX v2 item 11);
+                                rendered only when the current step carries
+                                cta: { label, action } — action() is lab-supplied
 
    The tour is PURE UI: it never calls into the lab model, never sets the
    anti-gaming userActed flag, and stopPropagation()s its own clicks so they
@@ -57,8 +48,7 @@
      import { createSpotlightTour, createContextHint } from "./spotlight-tour.js";
      const tour = createSpotlightTour({
        storageKey: "lab07-tour-done",
-       steps: [ { target: "#step-bar", title: "...", body: "..." },
-                { target: ["#a", "#b"], title: "...", body: "..." }, ... ],
+       steps: [ { target: "#step-bar", title: "...", body: "..." }, ... ],
        strings: { skip, back, next, done, redo, counter: (i, n) => `${i} / ${n}` },
      });
      tour.maybeAutoLaunch();          // first visit only
@@ -92,6 +82,8 @@ const TOUR_CSS = `
   border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 #tour-popover .tour-actions button[data-tour-act="next"]:hover { background: var(--accent-hover); }
 #tour-popover .tour-actions button[data-tour-act="skip"] { margin-left: auto; color: var(--muted); }
+#tour-popover .tour-actions button[data-tour-act="cta"] { background: var(--accent-soft);
+  border-color: var(--accent); color: var(--text); font-weight: 700; }
 #tour-popover .tour-actions button:hover { border-color: var(--accent); }
 #tour-popover .tour-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #tour-redo { font: inherit; }
@@ -129,56 +121,30 @@ export function createSpotlightTour(opts) {
   const isOpen = () => !!root;
   const current = () => index;
 
-  /** A step target is one selector or an array of selectors (union ring). */
-  function targetEls(step) {
-    const list = Array.isArray(step.target) ? step.target : [step.target];
-    const els = [];
-    for (const sel of list) {
-      try {
-        const el = doc.querySelector(sel);
-        if (el) els.push(el);
-      } catch (e) { /* bad selector — skip */ }
-    }
-    return els;
-  }
-
-  /** Union bounding box of the step's targets (null when no target resolves). */
-  function targetRect(step) {
-    const els = targetEls(step);
-    if (!els.length) return null;
-    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) continue;
-      left = Math.min(left, r.left);
-      top = Math.min(top, r.top);
-      right = Math.max(right, r.right);
-      bottom = Math.max(bottom, r.bottom);
-    }
-    if (left === Infinity) return null;
-    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  function targetEl(step) {
+    try { return doc.querySelector(step.target); } catch (e) { return null; }
   }
 
   function place() {
     const step = steps[index];
-    if (!step || !ring || !pop) return;
-    const r = targetRect(step);
-    if (!r) return;
+    const el = targetEl(step);
+    if (!el || !ring || !pop) return;
+    const r = el.getBoundingClientRect();
     const pad = 6;
     ring.style.top = `${r.top - pad}px`;
     ring.style.left = `${r.left - pad}px`;
     ring.style.width = `${r.width + pad * 2}px`;
     ring.style.height = `${r.height + pad * 2}px`;
-    // popover: prefer below the target, flip above when space is tight, then
-    // clamp hard inside the viewport (390x844 zero-overflow guarantee)
+    // popover: prefer below the target, flip above when space is tight, clamp horizontally
     const vw = doc.documentElement.clientWidth;
     const vh = doc.documentElement.clientHeight;
     const pw = Math.min(420, vw - 24);
     pop.style.maxWidth = `${pw}px`;
-    const ph = pop.offsetHeight || 180;
-    let left = Math.min(Math.max(12, r.left), Math.max(12, vw - pw - 12));
+    let left = Math.min(Math.max(12, r.left), vw - pw - 12);
     let top = r.bottom + 14;
+    const ph = pop.offsetHeight || 180;
     if (top + ph > vh - 12) top = r.top - ph - 14;
+    // keep the popover inside the viewport even when the target is off-screen
     top = Math.min(Math.max(12, top), Math.max(12, vh - ph - 12));
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
@@ -194,10 +160,14 @@ export function createSpotlightTour(opts) {
     const next = pop.querySelector('[data-tour-act="next"]');
     back.hidden = index === 0;
     next.textContent = index === n - 1 ? (S.done || "Done") : (S.next || "Next");
-    const r = targetRect(step);
-    if (r && (r.top < 0 || r.bottom > doc.documentElement.clientHeight)) {
-      const el = targetEls(step)[0];
-      if (el) el.scrollIntoView({ block: "center", behavior: "auto" });
+    const cta = pop.querySelector('[data-tour-act="cta"]');
+    if (cta) {
+      cta.hidden = !step.cta;
+      if (step.cta) cta.textContent = step.cta.label;
+    }
+    const el = targetEl(step);
+    if (el && (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().bottom > doc.documentElement.clientHeight)) {
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
     }
     requestAnimationFrame(place);
   }
@@ -250,6 +220,7 @@ export function createSpotlightTour(opts) {
       '<div class="tour-actions">' +
       '<button type="button" data-tour-act="back">' + (S.back || "Back") + "</button>" +
       '<button type="button" data-tour-act="next">' + (S.next || "Next") + "</button>" +
+      '<button type="button" data-tour-act="cta" hidden></button>' +
       '<button type="button" data-tour-act="skip">' + (S.skip || "Skip tutorial") + "</button>" +
       "</div></div>";
     // the tour is pure UI: its clicks never reach lab handlers
@@ -258,6 +229,10 @@ export function createSpotlightTour(opts) {
     root.querySelector('[data-tour-act="skip"]').addEventListener("click", skip);
     root.querySelector('[data-tour-act="back"]').addEventListener("click", () => go(-1));
     root.querySelector('[data-tour-act="next"]').addEventListener("click", () => go(1));
+    root.querySelector('[data-tour-act="cta"]').addEventListener("click", () => {
+      const step = steps[index];
+      if (step && step.cta && typeof step.cta.action === "function") step.cta.action();
+    });
     doc.body.appendChild(root);
     ring = root.querySelector("#tour-ring");
     pop = root.querySelector("#tour-popover");

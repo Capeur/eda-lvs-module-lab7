@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -81,6 +82,8 @@ BANNED_TERMS = [
 # the context helper below and the new spotlight tests (run_spotlight_tests).
 TOUR_STORAGE_KEY = "lab07-tour-done"
 TOUR_STEPS = 6
+# Lab UX v2 item 11: Step 1 Guided Walkthrough (lab-src/step1-walkthrough.js).
+GUIDE_STORAGE_KEY = "lab07-guide-done"
 
 
 def new_lab_context(b, **kwargs):
@@ -943,6 +946,262 @@ def run_spotlight_tests(b, lang: str, prefix: str, meta: dict) -> None:
     ctx.close()
 
 
+def run_guide_tests(b, lang: str, prefix: str, meta: dict) -> None:
+    """Lab UX v2 item 11: Step 1 Guided Walkthrough + "Redo without guide"
+    (lab-src/step1-walkthrough.js, strings namespace "guide").
+
+    Contexts preset localStorage["lab07-tour-done"]="done" (so the modal tour never
+    intercepts clicks) but NOT the audit kill-switch, so the walkthrough entry points
+    are visible; the tour-CTA scenario uses a fresh context so the tour auto-opens.
+    DOM contract: #step1-guide, #guide-popover, .guide-counter, #guide-ring,
+    [data-guide-act=back|next|skip|redo], #guide-me, #guide-redo, #guide-row.
+    """
+    IDS = meta["ids"]
+    TOTAL = len(IDS)
+    ST = meta["strings"][lang]
+    G = ST["guide"]
+    K = len(G["steps"])
+    url = f"{BASE}/{LAB_URL.format(prefix=prefix, lang=lang)}"
+    tag = f"[{lang}/guide]"
+
+    def boot(pg) -> None:
+        pg.goto(url, wait_until="load")
+        pg.wait_for_function("() => window.__labReady === true", timeout=15000)
+        pg.wait_for_timeout(400)
+
+    def guide_open(pg) -> bool:
+        el = pg.query_selector("#step1-guide")
+        return bool(el and el.is_visible())
+
+    def counter_text(pg) -> str:
+        el = pg.query_selector(".guide-counter")
+        return (el.inner_text() or "").strip() if el else ""
+
+    def progress_n(pg):
+        m = re.search(r"(\d+)\s*/\s*(\d+)", pg.inner_text("#chal-progress"))
+        return int(m.group(1)) if m else None
+
+    def state(pg):
+        return pg.evaluate("() => window.__lab.state()")
+
+    def hint_state(pg):
+        el = pg.query_selector("#context-hint")
+        if not el:
+            return None, ""
+        return el.is_visible(), (el.inner_text() or "").strip()
+
+    def tour_done_context(b, **kw):
+        ctx = b.new_context(**kw)
+        ctx.add_init_script(f"try {{ localStorage.setItem('{TOUR_STORAGE_KEY}', 'done'); }} catch (e) {{}}")
+        pg = ctx.new_page()
+        pg.set_default_timeout(5000)
+        return ctx, pg
+
+    def walk_to_final(pg) -> None:
+        for _ in range(2, K + 1):
+            pg.click('[data-guide-act="next"]')
+            pg.wait_for_timeout(250)
+
+    # ---- A. entry, numbered walk + ring, never auto-passes, final-card redo, Esc (desktop) ----
+    ctx, pg = tour_done_context(b, viewport={"width": 1280, "height": 900})
+    errs: list[str] = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    boot(pg)
+    me = pg.query_selector("#guide-me")
+    record(f"{tag} 'Guide me (Step 1)' entry visible on Step 1, localized",
+           bool(me and me.is_visible()) and (me.inner_text() or "").strip() == G["guideMe"],
+           repr(me.inner_text() if me else None))
+    redo0 = pg.query_selector("#guide-redo")
+    record(f"{tag} persistent redo hidden before the guide is finished",
+           bool(redo0 and not redo0.is_visible()))
+    probe = make_probe(pg, tag)
+    pg.click("#guide-me")
+    pg.wait_for_timeout(300)
+    record(f"{tag} guide opens at 1/{K}",
+           guide_open(pg) and counter_text(pg).replace(" ", "") == f"1/{K}", repr(counter_text(pg)))
+    ring = pg.query_selector("#guide-ring")
+    rb = ring.bounding_box() if ring else None
+    record(f"{tag} focus ring visible on step 1", bool(rb and rb["width"] > 10 and rb["height"] > 10), str(rb))
+    for sel, name in [
+        ("#guide-popover .guide-title", "guide title"), ("#guide-popover .guide-body", "guide body"),
+        (".guide-counter", "guide counter"), ('[data-guide-act="next"]', "guide next button"),
+        ('[data-guide-act="skip"]', "guide skip button"),
+    ]:
+        probe(sel, f"light {name}")
+    seen = [counter_text(pg)]
+    rings_ok = True
+    for _ in range(2, K + 1):
+        pg.click('[data-guide-act="next"]')
+        pg.wait_for_timeout(250)
+        seen.append(counter_text(pg))
+        rg = pg.query_selector("#guide-ring")
+        rbox = rg.bounding_box() if rg else None
+        rings_ok = rings_ok and bool(rbox and rbox["width"] > 10)
+    record(f"{tag} counter walks 1/{K}..{K}/{K}",
+           [s.replace(" ", "") for s in seen] == [f"{i}/{K}" for i in range(1, K + 1)], str(seen))
+    record(f"{tag} focus ring visible on every step", rings_ok)
+    record(f"{tag} stepping through NEVER auto-passes Step 1 (progress 0/{TOTAL})",
+           progress_n(pg) == 0, f"progress={progress_n(pg)}")
+    st = state(pg)
+    record(f"{tag} guide walk leaves the anti-gaming state untouched (no userActed/runFresh/cleared)",
+           st["userActed"] is False and st["runFresh"] is False and st["cleared"] == {}
+           and st["status"] == "idle" and st["challengeId"] == IDS[0],
+           json.dumps({k: st[k] for k in ("userActed", "runFresh", "cleared", "status")}))
+    vis, _ = hint_state(pg)
+    record(f"{tag} guide interactions never trigger a contextual hint", vis is False)
+    redo_btn = pg.query_selector('[data-guide-act="redo"]')
+    record(f"{tag} final card carries 'Redo without guide', localized",
+           bool(redo_btn and redo_btn.is_visible()) and (redo_btn.inner_text() or "").strip() == G["redo"],
+           repr(redo_btn.inner_text() if redo_btn else None))
+    probe('[data-guide-act="redo"]', "light guide redo button")
+    next_label = (pg.query_selector('[data-guide-act="next"]').inner_text() or "").strip()
+    record(f"{tag} last step shows the Done label", next_label == G["done"], repr(next_label))
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(250)
+    record(f"{tag} Esc closes the guide", not guide_open(pg))
+    record(f"{tag} Esc does NOT persist guide-done (abandoned != finished)",
+           pg.evaluate(f"localStorage.getItem('{GUIDE_STORAGE_KEY}')") is None)
+    record(f"{tag} zero page errors during the guide walk", not errs, "; ".join(errs[:2]))
+    ctx.close()
+
+    # ---- B. final-card redo resets to the starter; solve unassisted; persistent redo ----
+    ctx, pg = tour_done_context(b, viewport={"width": 1280, "height": 900})
+    boot(pg)
+    pg.click("#guide-me")
+    pg.wait_for_timeout(300)
+    walk_to_final(pg)
+    pg.click('[data-guide-act="redo"]')
+    pg.wait_for_timeout(300)
+    record(f"{tag} final-card redo closes the guide", not guide_open(pg))
+    st = state(pg)
+    record(f"{tag} redo resets Step 1 to its untouched starter (0/{TOTAL}, idle, no userActed)",
+           progress_n(pg) == 0 and st["status"] == "idle" and st["userActed"] is False
+           and st["cleared"] == {} and st["challengeId"] == IDS[0],
+           f"progress={progress_n(pg)} status={st['status']}")
+    record(f"{tag} redo persists localStorage[{GUIDE_STORAGE_KEY}]=done",
+           pg.evaluate(f"localStorage.getItem('{GUIDE_STORAGE_KEY}')") == "done")
+    pg.click("#btn-run")  # solve Problem 1 unassisted: Run on the untouched starter
+    pg.wait_for_timeout(400)
+    st = state(pg)
+    record(f"{tag} Step 1 solvable unassisted after redo (pass + 1/{TOTAL} + badge)",
+           st["status"] == "pass" and progress_n(pg) == 1 and st["cleared"].get(IDS[0]) is True,
+           f"status={st['status']} progress={progress_n(pg)} cleared={st['cleared']}")
+    prep = pg.query_selector("#guide-redo")
+    record(f"{tag} persistent redo visible on Step 1 after finishing, localized",
+           bool(prep and prep.is_visible()) and (prep.inner_text() or "").strip() == G["redo"],
+           repr(prep.inner_text() if prep else None))
+    pg.click("#guide-redo")
+    pg.wait_for_timeout(300)
+    st = state(pg)
+    record(f"{tag} persistent redo resets to 0/{TOTAL} and clears the solved badge",
+           progress_n(pg) == 0 and st["cleared"] == {} and st["status"] == "idle" and st["userActed"] is False,
+           f"progress={progress_n(pg)} cleared={st['cleared']}")
+    pg.click("#btn-run")
+    pg.wait_for_timeout(400)
+    record(f"{tag} solvable again after the persistent redo (1/{TOTAL})",
+           progress_n(pg) == 1 and state(pg)["status"] == "pass", f"progress={progress_n(pg)}")
+    ctx.close()
+
+    # ---- C. Step 1 cleared DURING the guide (learner's own Run via the pass-through
+    #         backdrop) is reset by the final-card redo ----
+    ctx, pg = tour_done_context(b, viewport={"width": 1280, "height": 900})
+    boot(pg)
+    pg.click("#guide-me")
+    pg.wait_for_timeout(300)
+    walk_to_final(pg)
+    pg.click("#btn-run")  # the learner acts while the guide is open
+    pg.wait_for_timeout(400)
+    st = state(pg)
+    record(f"{tag} learner's own Run during the guide clears Step 1 (pass + 1/{TOTAL})",
+           st["status"] == "pass" and progress_n(pg) == 1, f"status={st['status']} progress={progress_n(pg)}")
+    record(f"{tag} guide still open after the learner's Run", guide_open(pg))
+    pg.click('[data-guide-act="redo"]')
+    pg.wait_for_timeout(300)
+    st = state(pg)
+    record(f"{tag} final-card redo clears a badge earned during the guide (0/{TOTAL}, closed)",
+           progress_n(pg) == 0 and st["cleared"] == {} and not guide_open(pg) and st["status"] == "idle",
+           f"progress={progress_n(pg)} cleared={st['cleared']}")
+    ctx.close()
+
+    # ---- D. the last tour card carries the localized 'Start Step 1 guide' CTA ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})  # fresh: tour auto-opens
+    pg = ctx.new_page()
+    boot(pg)
+    record(f"{tag} tour auto-opens (fresh context)", pg.evaluate("() => window.__lab.tour.isOpen()"))
+    for _ in range(2, TOUR_STEPS + 1):
+        pg.click('[data-tour-act="next"]')
+        pg.wait_for_timeout(250)
+    cta = pg.query_selector('[data-tour-act="cta"]')
+    record(f"{tag} last tour card shows the CTA, localized",
+           bool(cta and cta.is_visible()) and (cta.inner_text() or "").strip() == G["tourCta"],
+           repr(cta.inner_text() if cta else None))
+    pg.click('[data-tour-act="cta"]')
+    pg.wait_for_timeout(400)
+    record(f"{tag} CTA closes the tour and opens the guide at 1/{K}",
+           not pg.evaluate("() => window.__lab.tour.isOpen()") and guide_open(pg)
+           and counter_text(pg).replace(" ", "") == f"1/{K}", repr(counter_text(pg)))
+    ctx.close()
+
+    # ---- E. mobile 390x844 hasTouch ----
+    ctx, pg = tour_done_context(b, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    boot(pg)
+    me = pg.query_selector("#guide-me")
+    record(f"{tag}/mobile: entry visible", bool(me and me.is_visible()))
+    pg.tap("#guide-me")
+    pg.wait_for_timeout(300)
+    record(f"{tag}/mobile: guide opens", guide_open(pg))
+    pop = pg.query_selector("#guide-popover")
+    box = pop.bounding_box() if pop else None
+    inside = bool(box and box["x"] >= -1 and box["y"] >= -1
+                  and box["x"] + box["width"] <= 391 and box["y"] + box["height"] <= 845)
+    record(f"{tag}/mobile: popover fully inside 390x844", inside, str(box))
+    overflow = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    record(f"{tag}/mobile: zero horizontal overflow with the guide open", overflow <= 1, f"overflow={overflow}px")
+    ring = pg.query_selector("#guide-ring")
+    rb = ring.bounding_box() if ring else None
+    record(f"{tag}/mobile: focus ring visible", bool(rb and rb["width"] > 10), str(rb))
+    pg.tap('[data-guide-act="next"]')
+    pg.wait_for_timeout(250)
+    record(f"{tag}/mobile: tap Next advances to 2/{K}",
+           counter_text(pg).replace(" ", "") == f"2/{K}", repr(counter_text(pg)))
+    nb = pg.query_selector('[data-guide-act="next"]')
+    nbox = nb.bounding_box() if nb else None
+    record(f"{tag}/mobile: next button >= 44px touch target", bool(nbox and nbox["height"] >= 44), str(nbox))
+    ctx.close()
+
+    # ---- F. dark-theme WCAG contrast probes on the guide popover ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    ctx.add_init_script(
+        f"try {{ localStorage.setItem('{TOUR_STORAGE_KEY}', 'done'); localStorage.setItem('site-theme', 'dark'); }} catch (e) {{}}")
+    pg = ctx.new_page()
+    boot(pg)
+    pg.click("#guide-me")
+    pg.wait_for_timeout(300)
+    walk_to_final(pg)
+    probe = make_probe(pg, tag)
+    for sel, name in [
+        ("#guide-popover .guide-title", "guide title"), ("#guide-popover .guide-body", "guide body"),
+        (".guide-counter", "guide counter"), ('[data-guide-act="next"]', "guide next button"),
+        ('[data-guide-act="redo"]', "guide redo button"), ('[data-guide-act="skip"]', "guide skip button"),
+    ]:
+        probe(sel, f"dark {name}")
+    ctx.close()
+
+    # ---- G. the audit kill-switch hides the entry points ----
+    ctx = b.new_context(viewport={"width": 1280, "height": 900})
+    ctx.add_init_script(
+        f"try {{ localStorage.setItem('{TOUR_STORAGE_KEY}', 'done');"
+        f" localStorage.setItem('spotlight-tour-disabled', '1'); }} catch (e) {{}}")
+    pg = ctx.new_page()
+    boot(pg)
+    me = pg.query_selector("#guide-me")
+    row = pg.query_selector("#guide-row")
+    record(f"{tag} kill-switch hides the entry button and the guide row",
+           (not me or not me.is_visible()) and bool(row and not row.is_visible()))
+    record(f"{tag} kill-switch keeps the guide closed", not guide_open(pg))
+    ctx.close()
+
+
 def main() -> int:
     meta = lab_meta()
     langs = {"en": "", "fr": "fr/", "zh": "zh/"}
@@ -952,6 +1211,7 @@ def main() -> int:
         for lang, prefix in todo:
             run_lang(b, lang, prefix, meta)
             run_spotlight_tests(b, lang, prefix, meta)
+            run_guide_tests(b, lang, prefix, meta)
         b.close()
     npass = sum(1 for _, ok, _ in results if ok)
     nfail = sum(1 for _, ok, _ in results if not ok)

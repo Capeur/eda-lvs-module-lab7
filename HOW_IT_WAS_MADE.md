@@ -38,7 +38,7 @@ executes **hard gate scripts directly** — not relying on the session having wi
 | **1** Audit | `audit_lab.py`, golden cross-checks, `UPGRADE_NOTES.md` | File existence + clone boundary check |
 | **2** Content | Deterministic checker `*_check.py` with `--json` scene data contract | Checker PASS + `--vs-node` 0-DELTA |
 | **3** Script | `transcript.md` (5 parts), `LESSON_PLANS.md`, `stage3_facts.py` | `lint_transcript.py` + facts script PASS |
-| **4** Browser lab | Self-contained lab rebuild (Dark Silicon Lab UX v2: canonical `shell-tokens.css`, 5-step progression, direct manipulation, ≤5 challenges, Spotlight Tutorial, Smart Contextual Hints, vendored `lab-src/`) | `test_model_vs_checker.py` + `test_lab_playwright.py` |
+| **4** Browser lab | Self-contained lab rebuild (Dark Silicon Lab UX v2: canonical `shell-tokens.css`, 5-step progression, direct manipulation, ≤5 challenges, Spotlight Tutorial, Smart Contextual Hints, **Step 1 Guided Walkthrough + Redo without guide**, vendored `lab-src/`) | `test_model_vs_checker.py` + `test_lab_playwright.py` |
 | **5** Trilingual site | Scaffold from template, EN/FR/ZH shells, `shell-tokens.css` verbatim, bidirectional nav, wire all hard checks into `test_site.py` | `check_sentences.py` + `test_site.py` + `test_lab_site.py` + **`check_section_parity.py` + `check_bidirectional_nav.py` + `check_lab_initial_state.py` + `check_theme_parity.py` + `check_spotlight_tutorial.py`** |
 | **5b** Animated lessons | One session per part: storyboard → draft → voice (EN/FR/ZH) → build → player; lesson-animator **v5.14.1**, FR/ZH localization delegated to `lab-localizer` on **flash-fast** | `check_lesson.py` on **EN+FR+ZH** (incl. §3b overlap, §6 seek/audio, §7 drift, §8a/§8b UX gates) + `viewport_audit.py` after the part loop |
 | **6** Final check + publish | Rebuild, `WHAT_CHANGED.md`, `HOW_IT_WAS_MADE.md`; Gate 6 auto-publish (commit → push → GitHub Pages) | `viewport_audit.py` + **all hard checks (a)–(d) re-run** (bidirectional nav, initial state, theme/WCAG contrast, Spotlight tutorial) + `check_lesson.py` on every part × every language + `test_last_question_parallel.py` |
@@ -89,6 +89,26 @@ them, and [`antigame_probe.py`](skills/auto-lab/scripts/gate0-harness/antigame_p
 counts upstream auto-passes. The [`examples/lvs/`](skills/auto-lab/scripts/gate0-harness/examples/lvs/)
 probe set was built specifically for this lab's Gate 0.
 
+### The Step 1 walkthrough: `skills/auto-lab/reference/step1-walkthrough.js`
+
+[Lab UX v2 item 11](skills/auto-lab/SKILL.md) — added on this lab after the tour/hint rounds, then
+folded back into the skills as a reusable default. The
+[`step1-walkthrough.js`](skills/auto-lab/reference/step1-walkthrough.js) module (vendored into
+`lab-src/`) hosts a complete resolution guide for Problem 1: a "Guide me (Step 1)" button (visible
+only while Step 1 is active) opens numbered steps `1 / 6` .. `6 / 6` that highlight the goal line,
+the schematic/layout cards, the binding claims, the Run match button and the verdict panel, and
+explain why the final verdict passes. The backdrop is **pass-through** (`pointer-events: none`) so
+the learner can act on the board while reading; the guide itself is pure UI and never sets
+`userActed`, so stepping through can never auto-pass Step 1. The final card — and a persistent
+button on Step 1 after finishing (`localStorage["lab07-guide-done"]`) — carry **"Redo without
+guide"**, which closes the guide, resets Step 1 to its untouched starter board and clears its
+solved badge so the learner can solve Problem 1 unassisted. The last UI-tour card carries a "Start
+Step 1 guide" CTA (per-step `cta` in [`spotlight-tour.js`](skills/auto-lab/reference/spotlight-tour.js)).
+All copy lives in the strings module `guide` namespace (EN/FR/ZH same-shape, localized via
+`lab-localizer` on flash-fast with exact placeholder parity); the same `spotlight-tour-disabled`
+audit kill-switch hides the entry points. Enforced by `check_spotlight_tutorial.py` scenario F and
+`tools/test_lab_site.py` `run_guide_tests`.
+
 ### The full flow
 
 ```
@@ -123,12 +143,13 @@ details in [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md).
 
 - `~/.vibe/skills` git commit at build time: **`628b1d933241e000266d32f0d3ecf46852228fb8`** (match scene
   v5.14.0); at publish time (after the Step 7 fold-ins, section 5): **`ffde55f1b4ffa8a06b5d0ac97fa80bed6e99144d`**;
-  at the v5.14.1 engine rollout + skills-snapshot refresh (section 5, item 6): **`37b7f2a0d7aff64ccc7f814bca7c87afb1cf5f8f`**
+  at the v5.14.1 engine rollout + skills-snapshot refresh (section 5, item 6): **`37b7f2a0d7aff64ccc7f814bca7c87afb1cf5f8f`**;
+  at the Step 1 Guided Walkthrough round (section 5, item 7): **`965c1439c91b49cc899ac5663a5ec628e6d5ac7a`**
   (`git -C ~/.vibe/skills rev-parse HEAD`).
 - lesson-animator **`VERSION = "5.14.0"`** at build time; **`VERSION = "5.14.1"`** since the v5.14.1 engine
   rollout (site commit `3a3ab8a`, skills commit `37b7f2a`) — (`~/.vibe/skills/lesson-animator/scripts/build_lesson.py`).
-- Skills snapshot in [`skills/`](skills/): refreshed against skills commit **`37b7f2a`** / lesson-animator
-  **v5.14.1** — see [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md) (initial export at `ed3d373` / v5.14.0, site commit `3c44d91`).
+- Skills snapshot in [`skills/`](skills/): refreshed against skills commit **`965c143`** / lesson-animator
+  **v5.14.1** — see [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md) (export history: `ed3d373` → `37b7f2a` → `965c143`).
 - Course `learn_lvs`, module `module03-01-device-match`, tool `device-match`, **Lab 07**, scene `match`.
 - Teacher clone `/home/capeur/Documents/3A/SJTU/VLSI_Mort/test2/eda-learning-lab07` — read-only source repo: never committed, branched or pushed.
 - **Voices:** EN `en-US-AndrewMultilingualNeural`, FR `fr-FR-RemyMultilingualNeural`, both at **−4 %** rate; ZH subtitles via `zh-CN-YunxiNeural` (subs only). Built in Stage 5b by the user (long media runs, skill rule 7).
@@ -240,7 +261,7 @@ Two skills commits bracket this build:
      skips match-scene pages; `lmBound`/`lmNoBinding` defined-but-unused; `pair:` cameras
      ≈ `full` on 2-device instances).
 
-### Post-publish addendum (three ZERO-TTS UX rounds after the initial publish)
+### Post-publish addendum (four ZERO-TTS UX rounds after the initial publish)
 
 3. **Nav / empty-load / UX-v2 parity round (site commit `cb32ab1`): skills commit
    `fc1fae82da1b8408a00109036d13c83aa0f9d0cf`** — `auto-lab/scripts/check_bidirectional_nav.py`
@@ -287,3 +308,33 @@ Two skills commits bracket this build:
    0 `timing-*.json`, 0 `subs-*.json` changed (95 files verified identical). The bundled
    [`skills/`](skills/) snapshot was refreshed against this skills commit (6 `lesson-animator/`
    files updated, same public-safe sanitization — see [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md)).
+7. **Step 1 Guided Walkthrough + Redo without guide (this commit): skills commit
+   `965c1439c91b49cc899ac5663a5ec628e6d5ac7a`** — Lab UX v2 item 11, folded back into
+   `~/.vibe/skills/` as a reusable default so every future `/auto-lab` writes a domain-specific
+   Problem 1 walkthrough: new reference module `auto-lab/reference/step1-walkthrough.js`
+   (zero-dependency, canonical shell tokens, WCAG ≥ 4.5:1 both themes, 390x844 responsive,
+   pass-through backdrop, popover clamped inside the viewport even when the target is off-screen —
+   proven bug: the redo button became unreachable after a learner action scrolled the board under
+   the guide; fixed with a vertical clamp + body-ResizeObserver re-anchoring), per-step `cta`
+   support in `spotlight-tour.js` (the "Start Step 1 guide" handover on the last tour card),
+   `check_spotlight_tutorial.py` scenario F (gate-validated FAIL on the pre-walkthrough build:
+   18 clean FAILs, exit 1, before implementation), SKILL.md item 11 + the Stage 4 runner prompt
+   (items 1–11; `check_runner_prompts.py` + `check_skill_descriptions.py` exit 0). Implemented on
+   this lab: 6-step Problem 1 walkthrough (goal → schematic cards → layout cards → binding claims
+   → run the match yourself → verdict & why it passes), "Guide me (Step 1)" entry visible only on
+   Step 1, final-card + persistent "Redo without guide" (resets the untouched starter board and
+   clears the solved badge via `delete state.cleared[step1]`; `cleared` is progress-display only,
+   never read by the checks), EN/FR/ZH `guide` strings via the `lab-localizer` subagent
+   (flash-fast) with exact placeholder parity (`{run}`/`{i}`/`{n}`) and same-shape verification.
+   Verification (all exit 0): `test_site.py` **294 checks, 0 failed**; `test_lab_site.py`
+   **777 PASS, 0 FAIL** (incl. 144 new guide checks across EN/FR/ZH); `check_spotlight_tutorial.py`
+   **186 checks, 0 failed** (tour + hints + walkthrough scenario F, all languages);
+   `check_bidirectional_nav.py` **87/0**; `check_lab_initial_state.py` **24/0**;
+   `check_theme_parity.py` **90/0**; `viewport_audit.py` **189/0**. ZERO TTS sha256 proof:
+   15 lesson part HTML, 15 `.m4a`, 18 `build-cmd.json`, 3 `lesson-engine.js` and 3 player
+   `index.html` byte-identical before/after the rebuild; **0 files changed outside
+   `docs/*/tools/device-match/`** (12 lab files updated + 3 new `step1-walkthrough.js`).
+   Visual inspection: desktop + 390x844 mobile screenshots, light + dark, EN/FR/ZH — popover
+   inside the viewport, ring on target, localized buttons, zero overflow. The
+   [`skills/`](skills/) snapshot was refreshed against `965c143` (100 files, same public-safe
+   sanitization — see [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md)).

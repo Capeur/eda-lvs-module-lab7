@@ -24,6 +24,10 @@
          [data-tour-act=skip]   "Skip tutorial" button (Esc does the same)
      #tour-redo                 persistent "? Tour" button in the lab HUD
      #context-hint              inline contextual-hint region (data-kind info|warn|ok)
+     [data-tour-act=cta]        optional per-step call-to-action button (e.g. "Start
+                                Step 1 guide" on the last card — Lab UX v2 item 11);
+                                rendered only when the current step carries
+                                cta: { label, action } — action() is lab-supplied
 
    The tour is PURE UI: it never calls into the lab model, never sets the
    anti-gaming userActed flag, and stopPropagation()s its own clicks so they
@@ -78,6 +82,8 @@ const TOUR_CSS = `
   border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 #tour-popover .tour-actions button[data-tour-act="next"]:hover { background: var(--accent-hover); }
 #tour-popover .tour-actions button[data-tour-act="skip"] { margin-left: auto; color: var(--muted); }
+#tour-popover .tour-actions button[data-tour-act="cta"] { background: var(--accent-soft);
+  border-color: var(--accent); color: var(--text); font-weight: 700; }
 #tour-popover .tour-actions button:hover { border-color: var(--accent); }
 #tour-popover .tour-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #tour-redo { font: inherit; }
@@ -137,7 +143,9 @@ export function createSpotlightTour(opts) {
     let left = Math.min(Math.max(12, r.left), vw - pw - 12);
     let top = r.bottom + 14;
     const ph = pop.offsetHeight || 180;
-    if (top + ph > vh - 12) top = Math.max(12, r.top - ph - 14);
+    if (top + ph > vh - 12) top = r.top - ph - 14;
+    // keep the popover inside the viewport even when the target is off-screen
+    top = Math.min(Math.max(12, top), Math.max(12, vh - ph - 12));
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
   }
@@ -152,6 +160,11 @@ export function createSpotlightTour(opts) {
     const next = pop.querySelector('[data-tour-act="next"]');
     back.hidden = index === 0;
     next.textContent = index === n - 1 ? (S.done || "Done") : (S.next || "Next");
+    const cta = pop.querySelector('[data-tour-act="cta"]');
+    if (cta) {
+      cta.hidden = !step.cta;
+      if (step.cta) cta.textContent = step.cta.label;
+    }
     const el = targetEl(step);
     if (el && (el.getBoundingClientRect().top < 0 || el.getBoundingClientRect().bottom > doc.documentElement.clientHeight)) {
       el.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -207,6 +220,7 @@ export function createSpotlightTour(opts) {
       '<div class="tour-actions">' +
       '<button type="button" data-tour-act="back">' + (S.back || "Back") + "</button>" +
       '<button type="button" data-tour-act="next">' + (S.next || "Next") + "</button>" +
+      '<button type="button" data-tour-act="cta" hidden></button>' +
       '<button type="button" data-tour-act="skip">' + (S.skip || "Skip tutorial") + "</button>" +
       "</div></div>";
     // the tour is pure UI: its clicks never reach lab handlers
@@ -215,6 +229,10 @@ export function createSpotlightTour(opts) {
     root.querySelector('[data-tour-act="skip"]').addEventListener("click", skip);
     root.querySelector('[data-tour-act="back"]').addEventListener("click", () => go(-1));
     root.querySelector('[data-tour-act="next"]').addEventListener("click", () => go(1));
+    root.querySelector('[data-tour-act="cta"]').addEventListener("click", () => {
+      const step = steps[index];
+      if (step && step.cta && typeof step.cta.action === "function") step.cta.action();
+    });
     doc.body.appendChild(root);
     ring = root.querySelector("#tour-ring");
     pop = root.querySelector("#tour-popover");

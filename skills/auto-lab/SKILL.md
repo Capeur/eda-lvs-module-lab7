@@ -207,7 +207,7 @@ template site `eda-placement-module-lab7` and the Lab 07 reference build `eda-lv
 
 ## Standing "Interactive Lab UX v2" rule (added 2026-12-27 after the learn_drc Lab 06 UX v2 upgrade — binding on every Stage 4 browser lab; reference build: `eda-drc-module-lab6/lab-src/` + its `tools/test_lab_site.py`)
 
-**Domain-adaptation rule (added 2026-12-29 — binding on every Stage 4 browser lab):** the shell, nav, 5-step structure, spotlight tutorial, contextual hints, and all gates are UNIFORM across every lab. What adapts natively to the lesson's subject is the interactive board/mechanics: the canvas or card layout, the drag/resize/click interactions, the challenge content, and the animator scene it aligns to. Never copy another lab's board mechanics verbatim — rebuild them natively for the domain while keeping every shell/UX/gate invariant identical. Reference builds per domain: `eda-drc-module-lab6/lab-src/` (pattern/DRC), `eda-lvs-module-lab7/lab-src/` (match/LVS), `eda-legalization-module-lab2/` (placement/legalization).
+**Domain-adaptation rule (added 2026-12-29 — binding on every Stage 4 browser lab):** the shell, nav, 5-step structure, spotlight tutorial, contextual hints, Step 1 guided walkthrough, and all gates are UNIFORM across every lab. What adapts natively to the lesson's subject is the interactive board/mechanics: the canvas or card layout, the drag/resize/click interactions, the challenge content, and the animator scene it aligns to. Never copy another lab's board mechanics verbatim — rebuild them natively for the domain while keeping every shell/UX/gate invariant identical. Reference builds per domain: `eda-drc-module-lab6/lab-src/` (pattern/DRC), `eda-lvs-module-lab7/lab-src/` (match/LVS), `eda-legalization-module-lab2/` (placement/legalization).
 
 1. **Direct canvas manipulation first.** Click/tap a shape to select, pointer-drag to move (integer grid
    snap, clamped to the board), edge/corner handles to resize, Arrow keys nudge the selection, Shift+Arrow
@@ -266,14 +266,17 @@ template site `eda-placement-module-lab7` and the Lab 07 reference build `eda-lv
    `check_lab_initial_state.py` ("pick a challenge", "choose a step", "select a step", "pick one").
    Responsive at 390x844 (popover fully inside the viewport, zero horizontal overflow, ≥ 44px
    buttons) and WCAG ≥ 4.5:1 in both themes. All tour strings live in the lab's strings module
-   (EN/FR/ZH same-shape).
+   (EN/FR/ZH same-shape). A step may carry an optional `cta: { label, action }` — rendered as a
+   `[data-tour-act="cta"]` button on that card only (used on the last card for the "Start Step 1
+   guide" handover to the item-11 walkthrough; `action()` is lab-supplied, typically
+   `tour.skip()` + `guide.start(0)`).
 10. **Smart Contextual Action Hints + audit kill-switch (added 2026-12-29, same audit).** A
     `#context-hint` region (hidden by default, `data-kind` info|warn|ok) shows a concise hint ONLY
     when it genuinely helps the learner proceed or recover: failed primary action (diagnostic
     direction — what the current build did vs what the step requires, NEVER the answer),
     blocked/invalid actions (why + how to continue), meaningful board edits (subtle nudge to run the
     primary action), step clear (prompt to advance). NEVER on trivial actions (hover, theme toggle,
-    language switch, tour interactions). Hints are additive UI: they never change check/status/
+    language switch, tour or guide interactions). Hints are additive UI: they never change check/status/
     anti-gaming semantics, and every pre-existing test expectation keeps passing. **Audit
     kill-switch:** `localStorage["spotlight-tour-disabled"] = "1"` suppresses the first-visit
     auto-launch (the redo button still works); layout/nav/contrast audit scripts
@@ -281,6 +284,52 @@ template site `eda-placement-module-lab7` and the Lab 07 reference build `eda-lv
     `add_init_script` so the backdrop never intercepts their clicks, the lab's own Playwright suite
     presets the per-lab `"done"` flag for pre-existing tests and uses fresh contexts (no flag) for
     the tour assertions. Enforced by Stage 5/6 hard check (d) below.
+11. **Step 1 Guided Walkthrough + "Redo without guide" (added 2026-12-29 on learn_lvs Lab 07 —
+    binding on every Stage 4 browser lab; reference module `auto-lab/reference/step1-walkthrough.js`
+    (companion to `spotlight-tour.js`), reference build `eda-lvs-module-lab7/lab-src/`).** Every lab
+    ships a complete step-by-step resolution guide for its OWN Problem 1 (the auto-loaded first
+    challenge), distinct from the UI tour: the tour explains what buttons do, the walkthrough
+    explains how to SOLVE Problem 1 — the goal, each resolution step in numbered order (`1 / K` ..
+    `K / K` counter), the exact board elements/controls involved (accent focus ring on each target),
+    and why the final verdict passes. Contract:
+    - **Module**: copy `auto-lab/reference/step1-walkthrough.js` into `lab-src/` (built docs must be
+      self-contained); zero-dependency, styled strictly with the canonical shell tokens, WCAG ≥ 4.5:1
+      in both themes, responsive at 390x844 (popover clamped inside the viewport — including when the
+      target is off-screen — zero horizontal overflow, ≥ 44px buttons). DOM contract: `#step1-guide`
+      overlay, `#guide-backdrop`, `#guide-ring`, `#guide-popover`, `.guide-counter`, `.guide-title`,
+      `.guide-body`, `[data-guide-act="back"|"next"|"skip"|"redo"]`.
+    - **Entry points**: a "Guide me (Step 1)" button visible ONLY while Step 1 is the active
+      challenge (lab-rendered, typically `#guide-me` in the challenge card), and an optional
+      "Start Step 1 guide" CTA on the last UI-tour card (item 9 `cta`). Clean Skip / Close (`Esc`)
+      at any step; `Esc`/Skip close WITHOUT persisting (abandoned ≠ finished).
+    - **Pass-through backdrop**: unlike the modal tour, the walkthrough backdrop is
+      `pointer-events: none` — the learner can click the real board controls while reading (e.g.
+      press the primary action on the step that highlights it). The popover re-anchors on scroll,
+      resize AND body ResizeObserver (learner actions shift the layout).
+    - **Anti-gaming (strict)**: the guide is PURE UI — it never calls a model mutation, never sets
+      `userActed`, stopPropagation()s its own popover clicks. Stepping through the guide must NEVER
+      auto-pass Step 1; if the learner clears Step 1 while the guide is open, that was their own
+      action through the pass-through backdrop.
+    - **Redo without guide**: the final card carries a "Redo without guide" button
+      (`[data-guide-act="redo"]`), and the lab renders a persistent one on Step 1 after the guide
+      has been finished (persisted per lab in `localStorage["<lab>-guide-done"] = "done"` on Done /
+      redo — typically `#guide-redo`, visible only while Step 1 is active). Both close the guide and
+      call the lab's own reset: reset Step 1 to its untouched starter board
+      (`loadChallenge`/`resetState` never set `userActed`) AND clear Step 1's solved badge
+      (`delete state.cleared[step1Id]` — `cleared` is progress display only, never read by checks)
+      so the learner can solve Problem 1 completely unassisted (0/N → solve → 1/N).
+    - **Audit kill-switch**: the same `localStorage["spotlight-tour-disabled"] = "1"` key — the
+      module's `start()` no-ops and `isWalkthroughKilled()` returns true while killed; labs hide
+      their entry buttons (guide-me, persistent redo, tour CTA) under the kill-switch so audit
+      scripts never see them. `check_spotlight_tutorial.py` uses fresh contexts WITHOUT the key.
+    - **Strings**: all walkthrough copy (label, guideMe, skip, back, next, done, redo, tourCta,
+      counter `{i} / {n}`, K steps of title+body) lives in the lab's strings module under a `guide`
+      namespace (EN/FR/ZH same-shape, exact placeholder parity — e.g. `{run}` filled with the active
+      language's primary-action label). Author the K steps domain-natively for the lab's own
+      Problem 1 (goal → inspect starter board → the required action → read the verdict/rules → why
+      it passes → redo unassisted); K is typically 5–7. Guide interactions never trigger contextual
+      hints (item 10).
+    Enforced by Stage 5/6 hard check (d) below (scenario F) and the lab's own Playwright suite.
 
 ## Standing unified UI layout rules (added 2026-12-15 after the Lesson 03 UI audit vs `eda-global-routing-lesson06/` + `eda-legalization-course/` — binding on every lab's shell and browser lab, EN/FR/ZH)
 
@@ -374,6 +423,7 @@ When `run_lab.sh` Stage 5 scaffolds a new site repo from the template, and Stage
 | **≤ 5 progressive video-aligned challenges + Sandbox** | Lab UX v2 items 2–4 | Stage 4 gate + `test_lab_site.py` |
 | **Numbered Spotlight Tutorial** (first-visit auto-open, Skip/Esc, persistent Redo button, `localStorage["<lab>-tour-done"]`) | `auto-lab/reference/spotlight-tour.js` copied into `lab-src/` at Stage 4 | `check_spotlight_tutorial.py` (hard check (d)) |
 | **Smart Contextual Action Hints** (`#context-hint`, error recovery + next-step cues only when logical, audit kill-switch `localStorage["spotlight-tour-disabled"]`) | Lab UX v2 item 10, same reference module | `check_spotlight_tutorial.py` (hard check (d)) |
+| **Step 1 Guided Walkthrough + "Redo without guide"** (numbered `1/K..K/K` resolution guide for the lab's own Problem 1, "Guide me (Step 1)" entry on Step 1, final-card + persistent redo that resets the starter board and clears the solved badge, pass-through backdrop, audit kill-switch) | `auto-lab/reference/step1-walkthrough.js` copied into `lab-src/` at Stage 4 (Lab UX v2 item 11) | `check_spotlight_tutorial.py` scenario F (hard check (d)) |
 | **v5.11.0 shell plumbing** (iframe allow chain, pseudo-fs relay, landscape theater) | `patch_shell_v5110.py` run at scaffold time + template sources | `viewport_audit.py` (hard gate after 5b + at Stage 6) |
 | **All hard gates wired into `tools/test_site.py` / `tools/test_lab_site.py`** at scaffold time | Stage 5 prompt instructs wiring; Stage 5/6 gates re-run them directly | See "Hard-gate wiring" below |
 
@@ -663,17 +713,29 @@ and wait.
     `engine/lesson.css` on the NEXT part build; UI-only rebuilds must never regenerate part pages
     (ZERO-TTS rule), so already-built parts keep their embedded styles by design.
   - **(d) `check_spotlight_tutorial.py --base URL --tool <tool> --storage-key <lab>-tour-done
-    --steps N --fail-step <step>`** (Playwright, serve docs first) — verifies the UX v2 items 9–10
-    contract on every language: first-visit auto-open; the numbered counter walking 1/N..N/N with the
+    --steps N --fail-step <step> [--guide-steps K --guide-storage-key <lab>-guide-done]`**
+    (Playwright, serve docs first) — verifies the UX v2 items 9–11 contract on every language.
+    Tour + hints (items 9–10): first-visit auto-open; the numbered counter walking 1/N..N/N with the
     focus ring visible on each target; Next/Done walk; Done, Skip and Esc all dismiss AND persist
     `localStorage[<storage-key>]="done"` (reload does not re-open); the persistent redo button
     re-opens at step 1; mobile 390x844 `hasTouch` (popover fully inside the viewport, zero horizontal
     overflow, tap Next advances); the auto-loaded Step 1 stays active with a populated board and 0/N
     cleared under the dismissed tour; and the contextual-hint region stays hidden on load and after
     trivial actions (theme toggle) but appears with real diagnostic text after a failed primary
-    action on `--fail-step`. Selectors are CLI-overridable; wire the lab's own selectors in
-    `tools/test_site.py`. Gate-validation rule applies: observed FAILING on the pre-tour learn_lvs
-    Lab 07 build before passing after the tour/hint implementation.
+    action on `--fail-step`. Walkthrough (item 11, scenario F; `--no-guide` opts out): the "Guide me
+    (Step 1)" entry opens the guide at `1/K`; Next walks the numbered resolution steps `1/K..K/K`
+    with the focus ring visible on each target (desktop + mobile 390x844, popover inside the
+    viewport, zero horizontal overflow, tap advances); stepping through NEVER auto-passes Step 1
+    (progress stays 0/N, status never pass); the final card carries "Redo without guide", which
+    closes the guide, resets Step 1 to its starter state (0/N cleared, solved badge cleared) and
+    lets the user solve Step 1 unassisted to 1/N cleared (`--solve-clicks`, default `#btn-run`); the
+    persistent redo button does the same after finishing (`localStorage[<lab>-guide-done]="done"`); a
+    Step 1 cleared DURING the guide (the learner's own action through the pass-through backdrop) is
+    reset by the final-card redo; and the audit kill-switch hides the entry points. Selectors are
+    CLI-overridable; wire the lab's own selectors in `tools/test_site.py`. Gate-validation rule
+    applies: observed FAILING on the pre-tour learn_lvs Lab 07 build before passing after the
+    tour/hint implementation, and the walkthrough scenario observed FAILING on the pre-walkthrough
+    build (18 clean FAILs, exit 1) before passing after the item-11 implementation.
 
 ### Step 7 — Mandatory Post-Lab Skill Improvement Gate (after every lab)
 After any lab is complete and verified (all gates green), review what **new bug, scene type, or reusable

@@ -26,20 +26,27 @@
  * Language: ?lang=fr / ?lang=zh query param or <html data-lang>; default en.
  * Theme: #theme-toggle writes localStorage["site-theme"] and flips <html data-theme>.
  *
- * Lab UX v2 (this file wires it, spotlight-tour.js hosts it): a 6-step numbered spotlight
- * tour (#spotlight-tour) auto-launches on the first visit ON TOP of the auto-loaded step-1
- * board (localStorage["lab07-tour-done"]="done" persists Skip/Done/Esc; #tour-redo in the
- * header re-opens at step 1; localStorage["spotlight-tour-disabled"]="1" is the audit
- * kill-switch), and smart contextual action hints (#context-hint, data-kind info|warn|ok)
- * appear ONLY on failed/blocked/meaningful actions — never on trivial ones (hover, theme
- * toggle, language switch, tour interactions). Both are pure UI: they never call a model
- * mutation and never set the anti-gaming userActed flag. All tour/hint copy lives in
- * device-match-strings.js under the "tour" and "hint" namespaces.
+ * Lab UX v2 (this file wires it, spotlight-tour.js + step1-walkthrough.js host it): a
+ * 6-step numbered spotlight tour (#spotlight-tour) auto-launches on the first visit ON TOP
+ * of the auto-loaded step-1 board (localStorage["lab07-tour-done"]="done" persists
+ * Skip/Done/Esc; #tour-redo in the header re-opens at step 1; the last tour card carries a
+ * "Start Step 1 guide" CTA; localStorage["spotlight-tour-disabled"]="1" is the audit
+ * kill-switch), a Step 1 Guided Walkthrough (#step1-guide, item 11) walks Problem 1's
+ * complete resolution in numbered steps 1/K..K/K from the "Guide me (Step 1)" button
+ * (visible only while Step 1 is active) with a "Redo without guide" reset on the final
+ * card + persistently on Step 1 after finishing (localStorage["lab07-guide-done"]="done"),
+ * and smart contextual action hints (#context-hint, data-kind info|warn|ok) appear ONLY on
+ * failed/blocked/meaningful actions — never on trivial ones (hover, theme toggle, language
+ * switch, tour or guide interactions). All three are pure UI: they never call a model
+ * mutation and never set the anti-gaming userActed flag, so stepping through the tour or
+ * the guide can never auto-pass Step 1. All tour/guide/hint copy lives in
+ * device-match-strings.js under the "tour", "guide" and "hint" namespaces.
  */
 
 import * as M from "./device-match-lab-model.js";
 import { STRINGS, DEFAULT_LANG } from "./device-match-strings.js";
 import { createSpotlightTour, createContextHint } from "./spotlight-tour.js";
+import { createStepWalkthrough, isWalkthroughKilled } from "./step1-walkthrough.js";
 
 const params = new URLSearchParams(location.search);
 const lang = params.get("lang") || document.documentElement.dataset.lang || DEFAULT_LANG;
@@ -78,6 +85,7 @@ let suppressClick = false; // drag-end guard: swallow exactly the one click that
 let drag = null; // { id, pointerId, x0, y0, moved, lineEl }
 let tour = null; // spotlight tour (Lab UX v2) — pure UI, never touches the model
 let hint = null; // contextual action-hint host (#context-hint) — pure UI
+let guide = null; // Step 1 guided walkthrough (Lab UX v2 item 11) — pure UI, never touches the model
 
 // ---------------- theme ----------------
 
@@ -125,6 +133,10 @@ function buildSkeleton() {
         <div class="step-bar" id="step-bar" role="group" aria-label="${escHtml(S.steps.label)}"></div>
         <p class="progress-line" id="progress-line"></p>
         <div class="goal-line" id="goal-line"></div>
+        <div class="btn-row guide-row" id="guide-row" hidden>
+          <button type="button" class="btn" id="guide-me">${escHtml(S.guide.guideMe)}</button>
+          <button type="button" class="btn" id="guide-redo" hidden>${escHtml(S.guide.redo)}</button>
+        </div>
         <div id="status-wrap"><span id="lab-status"></span></div>
         <div class="btn-row">
           <button type="button" class="btn primary" id="btn-run" data-action="run">${escHtml(S.actions.run)}</button>
@@ -675,10 +687,29 @@ function positionBoard() {
 
 // ---------------- render ----------------
 
+/** Step 1 Guided Walkthrough entry points (Lab UX v2 item 11): the "Guide me (Step 1)"
+ *  button shows only while Step 1 is the active challenge; the persistent "Redo without
+ *  guide" button additionally requires the guide to have been finished. Both are hidden
+ *  under the audit kill-switch (localStorage["spotlight-tour-disabled"]="1") so layout /
+ *  nav / contrast audit scripts never see them. Pure UI — visibility only. */
+function renderGuideRow() {
+  const row = document.getElementById("guide-row");
+  if (!row) return;
+  const step1 = M.CHALLENGES[0];
+  const active = !!step1 && state.challengeId === step1.id;
+  const killed = isWalkthroughKilled();
+  row.hidden = !active || killed;
+  const me = document.getElementById("guide-me");
+  const redo = document.getElementById("guide-redo");
+  if (me) me.hidden = !active || killed;
+  if (redo) redo.hidden = !(active && !killed && guide && guide.isDone());
+}
+
 function render() {
   renderSteps();
   renderGoal();
   renderStatus();
+  renderGuideRow();
   renderBoard();
   renderBinding();
   renderVerdicts();
@@ -978,8 +1009,57 @@ function tourSteps() {
     { target: ["#binding-card", "#board-arrows"], title: T[2].title, body: body(2) },
     { target: "#btn-run", title: T[3].title, body: body(3) },
     { target: ["#metrics-card", "#widget-rules"], title: T[4].title, body: body(4) },
-    { target: ["#btn-reset", "#btn-hint", "#btn-sandbox"], title: T[5].title, body: body(5) },
+    {
+      target: ["#btn-reset", "#btn-hint", "#btn-sandbox"],
+      title: T[5].title,
+      body: body(5),
+      // Lab UX v2 item 11: optional CTA on the last tour card into the Step 1 walkthrough.
+      cta: {
+        label: S.guide.tourCta,
+        action: () => {
+          tour.skip(); // persist tour-done + close, then hand over to the guide
+          guide.start(0); // no-op under the audit kill-switch (module guard)
+        },
+      },
+    },
   ];
+}
+
+/** The Step 1 Guided Walkthrough steps (Lab UX v2 item 11): Problem 1's complete
+ *  resolution guide — goal → inspect the starter cards & bindings → run the match
+ *  yourself → read the verdict & the R1–R6 rules → why it passes → redo unassisted.
+ *  Targets are the lab's existing DOM ids; {run} is filled with the ACTIVE language's
+ *  actions.run. PURE UI: the guide never calls a model mutation and never sets the
+ *  anti-gaming userActed flag — stepping through it can never auto-pass Step 1. */
+function guideSteps() {
+  const G = S.guide.steps;
+  const body = (i) => fill(G[i].body, { run: S.actions.run });
+  return [
+    { target: "#goal-line", title: G[0].title, body: body(0) },
+    { target: "#devices-schematic", title: G[1].title, body: body(1) },
+    { target: "#devices-layout", title: G[2].title, body: body(2) },
+    { target: "#binding-card", title: G[3].title, body: body(3) },
+    { target: "#btn-run", title: G[4].title, body: body(4) },
+    { target: "#metrics-card", title: G[5].title, body: body(5) },
+  ];
+}
+
+/** "Redo without guide" (Lab UX v2 item 11): reset Step 1 to its untouched starter
+ *  board and clear its solved badge so the learner can solve Problem 1 completely
+ *  unassisted. loadChallenge/resetState never set userActed, and `cleared` is progress
+ *  display only (never read by the checks) — the redo itself cannot pass anything. */
+function redoStep1WithoutGuide() {
+  const ch = M.CHALLENGES[0];
+  if (!ch) return;
+  if (state.challengeId === ch.id) M.resetState(state, instances);
+  else M.loadChallenge(state, ch, instances);
+  delete state.cleared[ch.id];
+  walkIndex = 0;
+  hintShown = false;
+  selectedLayout = null;
+  notice = null;
+  render();
+  clearHint();
 }
 
 function showHint(key, kind, map) {
@@ -1047,6 +1127,35 @@ async function boot() {
     ev.stopPropagation(); // a tour click never reaches the lab handlers
     tour.start(0);
   });
+  // Lab UX v2 item 11: Step 1 Guided Walkthrough — pure UI, same anti-gaming story as
+  // the tour (never a model mutation, never userActed). The entry buttons live in the
+  // challenge card (#guide-row, visibility handled by renderGuideRow); the module hosts
+  // the overlay and owns the guide-done persistence. Created BEFORE the first render so
+  // renderGuideRow can read guide.isDone().
+  guide = createStepWalkthrough({
+    storageKey: "lab07-guide-done",
+    steps: guideSteps(),
+    strings: {
+      label: S.guide.label,
+      skip: S.guide.skip,
+      back: S.guide.back,
+      next: S.guide.next,
+      done: S.guide.done,
+      redo: S.guide.redo,
+      counter: (i, n) => fill(S.guide.counter, { i, n }),
+    },
+    onRedo: redoStep1WithoutGuide,
+    onFinish: () => renderGuideRow(),
+    onClose: () => renderGuideRow(),
+  });
+  document.getElementById("guide-me").addEventListener("click", (ev) => {
+    ev.stopPropagation(); // a guide click never reaches the lab handlers
+    guide.start(0);
+  });
+  document.getElementById("guide-redo").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    guide.redoWithoutGuide();
+  });
   await Promise.all(
     INSTANCE_IDS.map(async (id) => {
       const resp = await fetch(`instances/${id}.json`);
@@ -1080,6 +1189,11 @@ async function boot() {
     tour: {
       isOpen: () => tour.isOpen(),
       current: () => tour.current(),
+    },
+    guide: {
+      isOpen: () => guide.isOpen(),
+      current: () => guide.current(),
+      isDone: () => guide.isDone(),
     },
     ui: {
       get walkIndex() {
