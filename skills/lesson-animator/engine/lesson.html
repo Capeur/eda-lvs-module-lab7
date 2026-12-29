@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>
+/* v5.3: follow the site-wide light/dark theme (localStorage "site-theme", written by the page that frames this
+   lesson). Same-origin pages hear the "storage" event, so a toggle on the site flips this page live too. */
+try { var __t = localStorage.getItem("site-theme"); if (__t === "dark" || __t === "light") document.documentElement.dataset.theme = __t; } catch (e) {}
+window.addEventListener("storage", function (e) { if (e.key === "site-theme") document.documentElement.dataset.theme = (e.newValue === "dark" || e.newValue === "light") ? e.newValue : ""; });
+</script>
+__HEAD_EXTRA__
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<div id="lesson-root"></div>
+<audio id="lesson-audio" preload="metadata" src="__AUDIO_SRC__"></audio>
+__ENGINE_TAG__
+<script>
+LessonEngine.mount(__DATA__);
+</script>
+</body>
+</html>

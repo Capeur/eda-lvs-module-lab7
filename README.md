@@ -9,6 +9,15 @@ This is a **lessons-only** site: no slide video, no video parts, no subtitle fil
 The teaching media are the animated lessons built by the lesson-animator skill (Stage 5b); the page
 shows the player only once `docs/<lang>/lessons/index.html` exists.
 
+## How this lab was built
+
+This site was produced by a single `/auto-lab` prompt orchestrating a deterministic multi-stage
+pipeline (Gate 0 audit → Stage 2 checker parity → Stage 4 Dark Silicon Lab UX v2 → Stage 5 trilingual
+site → Stage 5b animated lessons → Stage 6 automated gates & publish). The full narrative, provenance
+hashes, and verification evidence are in **[`HOW_IT_WAS_MADE.md`](HOW_IT_WAS_MADE.md)**, and a clean
+public-safe snapshot of every skill file used is bundled in **[`skills/`](skills/)** (see
+[`skills/SNAPSHOT.md`](skills/SNAPSHOT.md)).
+
 ## Layout
 
 | Path | What |

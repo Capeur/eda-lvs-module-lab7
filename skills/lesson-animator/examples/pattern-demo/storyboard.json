@@ -1,0 +1,119 @@
+{
+ "scene": "pattern",
+ "pageTitle": {
+  "en": "Pattern matching demo lesson",
+  "fr": "Leçon de démonstration : filtrage de motifs"
+ },
+ "eyebrow": {
+  "en": "learn_pattern_matching · engine demo",
+  "fr": "learn_pattern_matching · démonstration du moteur"
+ },
+ "title": {
+  "en": "Space and width, marker by marker",
+  "fr": "Espace et largeur, marqueur par marqueur"
+ },
+ "lede": {
+  "en": "Demo of the pattern scene on the course's tiny chip (24×16, layers M1/M2/VIA): measure the A–B gap and D's width, and watch the violation markers appear. Then click shapes yourself in the bench below.",
+  "fr": "Démonstration de la scène pattern sur la petite puce du cours (24×16, couches M1/M2/VIA) : mesurez l'écart A–B et la largeur de D, et voyez les marqueurs de violation apparaître. Puis cliquez sur les formes vous-même dans le banc ci-dessous."
+ },
+ "anchors": {
+  "chip":    { "slide": 1, "en": "chip", "fr": "puce" },
+  "layers":  { "slide": 1, "en": "layers", "fr": "couches" },
+  "colour":  { "slide": 1, "en": "colour", "fr": "couleur" },
+  "space":   { "slide": 2, "en": "space", "fr": "espace" },
+  "ab":      { "slide": 2, "en": "A and B", "fr": "A et B" },
+  "guess":   { "slide": 2, "en": "Guess", "fr": "Devinez" },
+  "gap":     { "slide": 2, "en": "gap#1", "fr": "écart#1" },
+  "marker":  { "slide": 2, "en": "marker", "fr": "marqueur" },
+  "d":       { "slide": 3, "en": "D is tall", "fr": "D est grand" },
+  "minw":    { "slide": 3, "en": "minimum width", "fr": "largeur minimale" },
+  "marker2": { "slide": 3, "en": "marker", "fr": "marqueur" },
+  "two":     { "slide": 4, "en": "Two markers", "fr": "Deux marqueurs" },
+  "click":   { "slide": 4, "en": "click", "fr": "cliquez" }
+ },
+ "initial": { "camera": "full", "focus": "all", "markers": 0 },
+ "timeline": [
+  { "at": "@chip+0.4", "camera": "chip" },
+  { "at": "@ab",      "camera": "A,B", "focus": "M1" },
+  { "at": "@guess",   "dim": 0.25 },
+  { "at": "@gap",     "dim": 1, "gap": ["A", "B"] },
+  { "at": "@marker",  "markers": 1 },
+  { "at": "slide:3",  "camera": "D", "gap": "none" },
+  { "at": "@d",       "edges": ["D"] },
+  { "at": "@minw",    "edges": [], "width": "D" },
+  { "at": "@marker2", "markers": 2, "width": "none", "camera": "chip" },
+  { "at": "@two",     "focus": "all" },
+  { "at": "slide:4:end", "dim": 0.25 }
+ ],
+ "show": [
+  { "show": "highlight", "from": "@ab", "to": "@gap", "ids": ["A", "B"] },
+  { "show": "counter", "from": "@marker", "to": "end" }
+ ],
+ "widgets": { "counter": { "x": 3, "y": 78 } },
+ "overlays": [
+  { "from": "start", "to": "slide:2", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "A tiny chip, **five shapes**", "fr": "Une petite puce, **cinq formes**" },
+   "sub": { "en": "{three layers, each its own colour@colour}", "fr": "{trois couches, chacune sa couleur@colour}" } },
+  { "from": "slide:2", "to": "slide:3", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "The **space** rule", "fr": "La règle d'**espace**" },
+   "sub": { "en": "{same layer: keep a minimum space@space}", "fr": "{même couche : garder un espace minimum@space}" } },
+  { "from": "@guess+0.6", "to": "@gap", "type": "question", "q": 0 },
+  { "from": "slide:3", "to": "slide:4", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "The **width** rule", "fr": "La règle de **largeur**" },
+   "sub": { "en": "{every shape: min(w,h) against the minimum width@minw}", "fr": "{chaque forme : min(w,h) face à la largeur minimale@minw}" } },
+  { "from": "slide:4", "to": "end", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "**Your turn**: measure", "fr": "**À vous** : mesurez" },
+   "sub": { "en": "{click two shapes, or one@click}", "fr": "{cliquez sur deux formes, ou une@click}" } },
+  { "from": "slide:4:end+0.3", "to": "end", "type": "question" }
+ ],
+ "questions": [
+  { "at": "@guess+0.6",
+   "text": { "en": "Before we measure: will the A–B gap pass the minimum space of 2?", "fr": "Avant de mesurer : l'écart A–B passera-t-il l'espace minimum de 2 ?" },
+   "hint": { "en": "Look at the facing edges of A and B.", "fr": "Regardez les arêtes face à face de A et B." },
+   "options": [
+    { "label": { "en": "Yes, it passes", "fr": "Oui, il passe" },
+     "reply": { "en": "Not quite: the gap is 1, under 2 — a space violation.", "fr": "Pas tout à fait : l'écart est de 1, sous 2 — une violation d'espace." },
+     "correct": false,
+     "reaction": { "anim": { "kind": "shake", "target": "B" } } },
+    { "label": { "en": "No, it violates", "fr": "Non, il est en violation" },
+     "reply": { "en": "Right: the gap is 1, under the minimum space of 2.", "fr": "Exact : l'écart est de 1, sous l'espace minimum de 2." },
+     "correct": true,
+     "reaction": { "anim": { "kind": "pulse", "target": "A" } } }
+   ] }
+ ],
+ "question": {
+  "at": "slide:4:end+0.3",
+  "text": { "en": "How many markers does this chip have?", "fr": "Combien de marqueurs cette puce a-t-elle ?" },
+  "hint": { "en": "One per violation.", "fr": "Un par violation." },
+  "options": [
+   { "label": { "en": "One", "fr": "Un" },
+    "reply": { "en": "No: two violations, two markers.", "fr": "Non : deux violations, deux marqueurs." },
+    "correct": false,
+    "reaction": { "anim": { "kind": "shake", "target": "D" } } },
+   { "label": { "en": "Two", "fr": "Deux" },
+    "reply": { "en": "Yes: the A–B space and the D width.", "fr": "Oui : l'espace A–B et la largeur de D." },
+    "correct": true,
+    "reaction": { "anim": { "kind": "pop", "target": "marker:1" } } },
+   { "label": { "en": "Three", "fr": "Trois" },
+    "reply": { "en": "No: two violations, two markers.", "fr": "Non : deux violations, deux marqueurs." },
+    "correct": false }
+  ]
+ },
+ "chapters": [
+  { "at": "start",   "title": { "en": "The chip and its shapes", "fr": "La puce et ses formes" } },
+  { "at": "slide:2", "title": { "en": "The space rule", "fr": "La règle d'espace" } },
+  { "at": "slide:3", "title": { "en": "The width rule", "fr": "La règle de largeur" } },
+  { "at": "slide:4", "title": { "en": "Your turn", "fr": "À vous" } }
+ ],
+ "claims": [
+  { "space": ["A", "B"], "value": 1, "limit": 2 },
+  { "space": ["A", "D"], "value": 8, "limit": 2 },
+  { "width": "D", "value": 1, "limit": 3 },
+  { "markers": 2 }
+ ],
+ "pausing": { "between": 0.55, "scene": 0.9, "question": 1.3, "tail": 2.8 },
+ "note": {
+  "en": "Demo narration (not the lab's script). Data: data/tiny-patterns.json, the canonical tiny_patterns instance (checker --json shape); the engine recomputes every marker from the shapes and rules.",
+  "fr": "Narration de démonstration (pas le script du lab). Données : data/tiny-patterns.json, l'instance canonique tiny_patterns (format --json du vérificateur) ; le moteur recalcule chaque marqueur à partir des formes et des règles."
+ }
+}

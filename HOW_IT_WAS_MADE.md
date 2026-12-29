@@ -2,6 +2,123 @@
 
 Assembled 2026-12-28 by `auto-lab/scripts/write_provenance.py`, completed by the Stage 6 session.
 
+---
+
+## How the Skill & Pipeline Work
+
+This lab was built by a **single bare prompt** — `/auto-lab learn_lvs module03-01-device-match` — that
+orchestrates a deterministic multi-stage pipeline. No mid-run questions, no manual stage invocation.
+Here is how the pieces fit together.
+
+### The orchestrator: `skills/auto-lab/SKILL.md`
+
+The [`auto-lab` skill](skills/auto-lab/SKILL.md) is the canonical rule source. It defines:
+
+- **Zero-pause input resolution** (Step 1): the bare prompt's `<lesson_name> <module>` is resolved
+  unambiguously against the teacher repo — course directory, module directory, tool name from the
+  README, lab number from the page crumb, scene from the course domain. No questions asked.
+- **Scene auto-delegation** (Step 3): if the lesson's domain needs an animator scene that doesn't
+  exist yet, it is built + verified + committed by the `lab-engineer` subagent before the pipeline
+  launches. For Lab 07, the `match` scene (lesson-animator v5.14.0) was built this way.
+- **Standing rules**: the Dark Silicon shell palette, bidirectional nav, Interactive Lab UX v2
+  (≤5 challenges, Spotlight Tutorial, Contextual Hints), trilingual EN/FR/ZH pipeline, mobile-first
+  responsive rules, and the domain-adaptation rule (shell uniform, board mechanics native).
+- **Mandatory gates** (Gate 0–6): each gate has explicit pass/fail criteria enforced by scripts.
+
+### The runner: `skills/run_lab.sh`
+
+[`run_lab.sh`](skills/run_lab.sh) is the deterministic pipeline runner. The orchestrator resolves
+inputs, then invokes it once. It spawns **one fresh `vibe` session per stage**, passing each session
+a detailed prompt that references the canonical rules in `auto-lab/SKILL.md` by name (never copying
+rule text inline, so prompt and skill can never drift). After each stage session exits, the runner
+executes **hard gate scripts directly** — not relying on the session having wired them:
+
+| Stage | Session work | Hard gates run by the runner |
+|---|---|---|
+| **1** Audit | `audit_lab.py`, golden cross-checks, `UPGRADE_NOTES.md` | File existence + clone boundary check |
+| **2** Content | Checker `*_check.py` with `--json` for the scene | Checker PASS + `--vs-node` 0-DELTA |
+| **3** Script | `transcript.md` (5 parts), `LESSON_PLANS.md`, `stage3_facts.py` | `lint_transcript.py` + facts script PASS |
+| **4** Browser lab | Self-contained lab rebuild (UX v2: direct manipulation, ≤5 challenges, Spotlight Tutorial, Contextual Hints, vendored `lab-src/`) | `test_model_vs_checker.py` + `test_lab_playwright.py` |
+| **5** Trilingual site | Scaffold from template, EN/FR/ZH shells, `shell-tokens.css` verbatim, bidirectional nav, wire all hard checks into `test_site.py` | `check_sentences.py` + `test_site.py` + `test_lab_site.py` + **`check_section_parity.py` + `check_bidirectional_nav.py` + `check_lab_initial_state.py` + `check_theme_parity.py` + `check_spotlight_tutorial.py`** |
+| **5b** Animated lessons | One session per part: storyboard → draft → voice (EN/FR/ZH) → build → player | `check_lesson.py` on **EN+FR+ZH** (incl. §3b overlap, §6 seek/audio, §7 drift) + `viewport_audit.py` after the part loop |
+| **6** Final check | Rebuild, `WHAT_CHANGED.md`, `HOW_IT_WAS_MADE.md` | `viewport_audit.py` + **all hard checks (a)–(d) re-run** + `check_lesson.py` on every part × every language + `test_last_question_parallel.py` |
+
+### The lesson engine: `skills/lesson-animator/`
+
+The [`lesson-animator` skill](skills/lesson-animator/SKILL.md) turns each part's narration into an
+animated, interactive lesson page drawn live in the browser and synced to the voice. For Lab 07 it
+provides:
+
+- The **`match` scene** ([`engine/lesson-engine.js`](skills/lesson-animator/engine/lesson-engine.js),
+  v5.14.0): two columns of device cards (schematic left, layout right), curved binding arrows,
+  per-pair ✓/✗ type verdicts revealed one at a time, matched/mismatch counters, flip-a-type try-it bench.
+  The engine recomputes the match with the course core's `matchDevices` rule (code-point sort) and
+  verifies the data file's `match` block both ways (0-DELTA).
+- **Build pipeline** ([`scripts/`](skills/lesson-animator/scripts/)): `build_lesson.py` (storyboard +
+  timing + audio → lesson page), `build_player.py` (all-parts player with Part 1 auto-load, top-bar
+  lab link, theme sync), `check_lesson.py` (0 errors / 0 warnings gate incl. §3b headline-overlap,
+  §6 seek/scrub audio, §7 horizontal-drift), `voice_build.py` (edge-tts word-exact timings, resumable
+  per-sentence cache).
+- **Canonical design tokens** ([`reference/shell-tokens.css`](skills/lesson-animator/reference/shell-tokens.css)):
+  the Dark Silicon palette declared verbatim on every outer surface (Home, Player, Lesson chrome, Lab),
+  enforced by `check_theme_parity.py`.
+- **Storyboard format** ([`reference/storyboard.md`](skills/lesson-animator/reference/storyboard.md)):
+  one storyboard drives EN/FR/ZH; each animation anchored to a word in each language.
+
+### The stage skill: `skills/lab-upgrade/`
+
+The [`lab-upgrade` skill](skills/lab-upgrade/SKILL.md) provides the per-stage playbook that each
+fresh `vibe` session follows — audit methodology, content recipe, site template, testing patterns.
+Stage prompts say "Use skill lab-upgrade for Stage N" and the session loads it.
+
+### The subagents: `skills/agents/`
+
+- [`lab-engineer.toml`](skills/agents/lab-engineer.toml) (Flash): heavy engineering — Gate 0 audit,
+  Gate 1 0-DELTA parity, Gate 2 browser lab, Gate 5 Playwright debugging. Also builds missing
+  animator scenes on demand.
+- [`lab-localizer.toml`](skills/agents/lab-localizer.toml) (Flash-fast, low thinking): purely
+  mechanical FR/ZH translation and same-shape UI string localization, delegated from the Flash
+  stage sessions.
+
+### The Gate 0 harness: `skills/auto-lab/scripts/gate0-harness/`
+
+Reusable probe scripts for the Phase-1 audit: [`probe_core.mjs`](skills/auto-lab/scripts/gate0-harness/probe_core.mjs)
+/ [`probe_core.py`](skills/auto-lab/scripts/gate0-harness/probe_core.py) dump both language cores on
+the canonical JSON, [`diff_dumps.py`](skills/auto-lab/scripts/gate0-harness/diff_dumps.py) deep-diffs
+them, and [`antigame_probe.py`](skills/auto-lab/scripts/gate0-harness/antigame_probe.py) empirically
+counts upstream auto-passes. The [`examples/lvs/`](skills/auto-lab/scripts/gate0-harness/examples/lvs/)
+probe set was built specifically for this lab's Gate 0.
+
+### The full flow
+
+```
+/auto-lab learn_lvs module03-01-device-match
+  │
+  ├─ Step 1–3: resolve course/module/tool/lab/scene from teacher repo (zero questions)
+  │            └─ match scene missing → delegate build to lab-engineer → commit → continue
+  │
+  ├─ run_lab.sh launched once
+  │   ├─ Stage 1 session (Flash)  → audit        → gate: UPGRADE_NOTES.md exists
+  │   ├─ Stage 2 session (Flash)  → checker      → gate: PASS + --vs-node 0-DELTA
+  │   ├─ Stage 3 session (Flash)  → transcript   → gate: lint clean + facts PASS
+  │   ├─ Stage 4 session (Flash)  → browser lab  → gate: model + Playwright tests PASS
+  │   ├─ Stage 5 session (Flash)  → EN/FR/ZH site → gate: test_site + test_lab_site
+  │   │                                                   + checks (a)-(d) + section parity
+  │   ├─ Stage 5b sessions ×5 (Flash) → lessons  → gate: check_lesson.py EN+FR+ZH
+  │   │                                                   + viewport_audit.py
+  │   └─ Stage 6 session (Nano)   → final check  → gate: viewport + all hard checks
+  │                                                   + check_lesson.py all parts
+  │                                                   + last-question regression
+  │
+  ├─ Gate 6: auto-publish (commit → gh repo create → push → Pages enable)
+  └─ Post-Publish Debrief (read-only): workarounds, friction, token report, top-3 skill upgrades
+```
+
+The complete snapshot of every skill file used is bundled in [`skills/`](skills/) with provenance
+details in [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md).
+
+---
+
 ## 1. Skill & Engine Provenance
 
 - `~/.vibe/skills` git commit at build time: **`628b1d933241e000266d32f0d3ecf46852228fb8`** (match scene

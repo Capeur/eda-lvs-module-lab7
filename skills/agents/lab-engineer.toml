@@ -1,0 +1,4 @@
+agent_type = "subagent"
+display_name = "Lab Engineer (Flash)"
+description = "Heavy engineering subagent for Gate 0 audit, Gate 1 0-DELTA core, Gate 2 interactive lab, and Gate 5 Playwright/parity debugging."
+active_model = "mistral-5-0-flash"

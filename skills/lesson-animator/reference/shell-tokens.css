@@ -1,0 +1,88 @@
+/* ============================================================================
+   Canonical Dark Silicon shell palette — ONE token set for every outer surface
+   (Home shell, lessons player, lesson stage chrome, interactive lab).
+   Added 2026-12-28/29 after the learn_lvs Lab 07 palette audit: the three
+   surfaces had drifted (navy-blue home/lab dark, neutral-gray player dark,
+   blue light accents). This file is the single source of truth; every surface
+   declares these values VERBATIM (copy the blocks below into its own :root /
+   html[data-theme] rules) so Home, Player and Lab compute identical colors.
+   Enforced by auto-lab/scripts/check_theme_parity.py (Stage 5/6 hard check):
+   per-channel RGB delta <= 4 across surfaces, WCAG >= 4.5:1 text contrast.
+
+   Token names are canonical (--text/--border/--surface-2). Surfaces with legacy
+   names keep working through the aliases at the bottom (--ink, --line,
+   --surface2) which point at the canonical tokens.
+   ========================================================================== */
+
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  /* canonical light palette */
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #0f766e;          /* teal-700 */
+  /* derived companions (same hue family, contrast-verified) */
+  --accent-hover: #115e59;    /* teal-800 */
+  --accent-soft: #f0fdfa;     /* teal-50  — accent text on it: 5.3:1 */
+  --accent-ink: #ffffff;      /* text on --accent buttons: 5.5:1 */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    /* canonical dark palette */
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c222b;
+    --border: #2b323d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #2dd4bf;        /* teal-400 */
+    /* derived companions */
+    --accent-hover: #5eead4;  /* teal-300 */
+    --accent-soft: #134e4a;   /* teal-900 — accent text on it: 5.1:1 */
+    --accent-ink: #0d1117;    /* text on --accent buttons: 10.1:1 */
+  }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-2: #1c222b;
+  --border: #2b323d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: #134e4a;
+  --accent-ink: #0d1117;
+}
+
+/* Legacy aliases — legacy var() references resolve to the canonical values. */
+:root,
+html[data-theme="light"] {
+  --ink: var(--text);
+  --line: var(--border);
+  --surface2: var(--surface-2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: var(--text);
+    --line: var(--border);
+    --surface2: var(--surface-2);
+  }
+}
+html[data-theme="dark"] {
+  --ink: var(--text);
+  --line: var(--border);
+  --surface2: var(--surface-2);
+}
+
+/* Semantic status colors (--ok/--good/--bad/--warn and their -bg variants) and
+   domain colors (nmos/pmos type badges, binding arrows) are NOT shell chrome:
+   each surface keeps its own contrast-verified semantic pairs. */

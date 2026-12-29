@@ -1,0 +1,4 @@
+agent_type = "subagent"
+display_name = "Lab Localizer (Flash-fast)"
+description = "Fast, low-hallucination subagent for Gate 3-4 EN/FR/ZH translations, lesson scripts, reaction transcripts, and HOW_IT_WAS_MADE.md / WHAT_CHANGED.md."
+active_model = "mistral-5-0-flash-fast"

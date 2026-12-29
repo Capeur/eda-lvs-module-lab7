@@ -1,0 +1,127 @@
+{
+ "scene": "match",
+ "pageTitle": {
+  "en": "Device matching demo lesson",
+  "fr": "Leçon de démonstration : appariement de dispositifs"
+ },
+ "eyebrow": {
+  "en": "learn_lvs · engine demo",
+  "fr": "learn_lvs · démonstration du moteur"
+ },
+ "title": {
+  "en": "Bound pairs, type by type",
+  "fr": "Paires liées, type par type"
+ },
+ "lede": {
+  "en": "Demo of the match scene on the course's tiny LVS instance: two schematic devices, two layout devices, two bindings. Watch each bound pair's type verdict appear, then flip a layout device's type yourself in the bench below.",
+  "fr": "Démonstration de la scène match sur la petite instance LVS du cours : deux dispositifs de schéma, deux de layout, deux liaisons. Regardez le verdict de type de chaque paire liée apparaître, puis inversez vous-même le type d'un dispositif du layout dans le banc ci-dessous."
+ },
+ "anchors": {
+  "schematic":  { "slide": 1, "en": "schematic", "fr": "schéma" },
+  "layout":     { "slide": 1, "en": "layout", "fr": "layout" },
+  "nmos":       { "slide": 1, "en": "nmos", "fr": "nmos" },
+  "pmos":       { "slide": 1, "en": "pmos", "fr": "pmos" },
+  "binding":    { "slide": 2, "en": "Binding", "fr": "liaison" },
+  "x0bind":     { "slide": 2, "en": "X0", "fr": "X0" },
+  "arrows":     { "slide": 2, "en": "arrows", "fr": "flèches" },
+  "matching":   { "slide": 3, "en": "matching", "fr": "appariement" },
+  "x0check":    { "slide": 3, "en": "X0", "fr": "X0" },
+  "matchword":  { "slide": 3, "en": "match#1", "fr": "accord" },
+  "guess":      { "slide": 3, "en": "Guess", "fr": "Devinez" },
+  "yes":        { "slide": 3, "en": "Yes", "fr": "Oui" },
+  "two":        { "slide": 3, "en": "Two", "fr": "Deux" },
+  "zero":       { "slide": 3, "en": "zero", "fr": "zéro" },
+  "two4":       { "slide": 4, "en": "Two", "fr": "Deux" },
+  "click":      { "slide": 4, "en": "click", "fr": "Cliquez" },
+  "flip":       { "slide": 4, "en": "flip", "fr": "inverser" }
+ },
+ "initial": { "camera": "full", "bind": 0, "verdicts": 0, "hl": [], "dim": 1 },
+ "timeline": [
+  { "at": "@schematic", "hl": ["mn1", "mp1"] },
+  { "at": "@layout",    "hl": ["X0", "X1"] },
+  { "at": "@binding",   "bind": 1, "hl": [] },
+  { "at": "@x0bind",    "hl": ["X0", "mn1"] },
+  { "at": "@arrows",    "hl": [] },
+  { "at": "@matching",  "camera": "pair:X0" },
+  { "at": "@x0check",   "hl": ["X0", "mn1"] },
+  { "at": "@matchword", "verdicts": 1, "hl": ["X0", "mn1"] },
+  { "at": "@guess",     "dim": 0.25, "hl": [] },
+  { "at": "@yes",       "dim": 1, "verdicts": 2, "camera": "pair:X1", "hl": ["X1", "mp1"] },
+  { "at": "@two",       "camera": "full", "hl": [] },
+  { "at": "slide:4",    "hl": [] },
+  { "at": "slide:4:end", "dim": 0.25 }
+ ],
+ "show": [
+  { "show": "counter", "from": "@matchword", "to": "end" }
+ ],
+ "widgets": { "counter": { "x": 36, "y": 80 } },
+ "overlays": [
+  { "from": "start", "to": "slide:2", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "**Two** device lists", "fr": "**Deux** listes de dispositifs" },
+   "sub": { "en": "{schematic left, layout right@layout}", "fr": "{schéma à gauche, layout à droite@layout}" } },
+  { "from": "slide:2", "to": "slide:3", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "**Binding** the pairs", "fr": "**Lier** les paires" },
+   "sub": { "en": "{arrows draw the bound pairs@arrows}", "fr": "{les flèches dessinent les paires liées@arrows}" } },
+  { "from": "slide:3", "to": "slide:4", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "**Type** check, pair by pair", "fr": "Vérification du **type**, paire par paire" },
+   "sub": { "en": "{same type → match@matchword}", "fr": "{même type → accord@matchword}" } },
+  { "from": "@guess+0.6", "to": "@yes", "type": "question", "q": 0 },
+  { "from": "slide:4", "to": "end", "x": 3, "y": 4, "type": "headline",
+   "text": { "en": "**Your turn**: flip a type", "fr": "**À vous** : inversez un type" },
+   "sub": { "en": "{click a layout device@click}", "fr": "{cliquez sur un dispositif du layout@click}" } },
+  { "from": "slide:4:end+0.3", "to": "end", "type": "question" }
+ ],
+ "questions": [
+  { "at": "@guess+0.6",
+   "text": { "en": "Before the reveal: will X1 and mp1 agree on type?", "fr": "Avant la révélation : X1 et mp1 seront-ils d'accord sur le type ?" },
+   "hint": { "en": "Look at the type badges on both cards.", "fr": "Regardez les badges de type sur les deux cartes." },
+   "options": [
+    { "label": { "en": "Yes, both are pmos", "fr": "Oui, ce sont deux pmos" },
+     "reply": { "en": "Right: X1 is a pmos like mp1 — a match.", "fr": "Exact : X1 est un pmos comme mp1 — un accord." },
+     "correct": true,
+     "reaction": { "anim": { "kind": "pulse", "target": "mp1" } } },
+    { "label": { "en": "No, their types differ", "fr": "Non, leurs types diffèrent" },
+     "reply": { "en": "Not quite: both badges say pmos — a match.", "fr": "Pas tout à fait : les deux badges disent pmos — un accord." },
+     "correct": false,
+     "reaction": { "anim": { "kind": "shake", "target": "X1" } } }
+   ] }
+ ],
+ "question": {
+  "at": "slide:4:end+0.3",
+  "text": { "en": "How many mismatches does this design have?", "fr": "Combien de désaccords ce circuit a-t-il ?" },
+  "hint": { "en": "Count the red badges.", "fr": "Comptez les badges rouges." },
+  "options": [
+   { "label": { "en": "Zero", "fr": "Zéro" },
+    "reply": { "en": "Yes: both bound pairs agree on type.", "fr": "Oui : les deux paires liées sont d'accord sur le type." },
+    "correct": true,
+    "reaction": { "anim": { "kind": "pulse", "target": "X0" } } },
+   { "label": { "en": "One", "fr": "Un" },
+    "reply": { "en": "No: zero mismatches — both pairs match.", "fr": "Non : zéro désaccord — les deux paires sont d'accord." },
+    "correct": false,
+    "reaction": { "anim": { "kind": "shake", "target": "X1" } } },
+   { "label": { "en": "Two", "fr": "Deux" },
+    "reply": { "en": "No: zero mismatches — both pairs match.", "fr": "Non : zéro désaccord — les deux paires sont d'accord." },
+    "correct": false }
+  ]
+ },
+ "chapters": [
+  { "at": "start",   "title": { "en": "Two device lists", "fr": "Deux listes de dispositifs" } },
+  { "at": "slide:2", "title": { "en": "Binding the pairs", "fr": "Lier les paires" } },
+  { "at": "slide:3", "title": { "en": "Checking each pair", "fr": "Vérifier chaque paire" } },
+  { "at": "slide:4", "title": { "en": "Your turn", "fr": "À vous" } }
+ ],
+ "claims": [
+  { "matched": 2, "mismatches": 0 },
+  { "pair": "X0", "ok": true, "type": "nmos", "schematic": "mn1" },
+  { "pair": "X1", "ok": true, "type": "pmos", "schematic": "mp1" },
+  { "device": "mn1", "side": "schematic", "type": "nmos" },
+  { "device": "mp1", "side": "schematic", "type": "pmos" },
+  { "device": "X0", "side": "layout", "type": "nmos" },
+  { "device": "X1", "side": "layout", "type": "pmos" }
+ ],
+ "pausing": { "between": 0.55, "scene": 0.9, "question": 1.3, "tail": 2.8 },
+ "note": {
+  "en": "Demo narration (not the lab's script). Data: data/tiny-lvs.json, the canonical tiny_lvs instance (LVS checker --json shape); the engine recomputes the match from schematic+layout+binding with the course core's matchDevices rule (code-point sort on the layout id). data/tiny-lvs-mismatch.json is the same instance with X1 flipped to nmos — exactly what the bench produces when you click X1.",
+  "fr": "Narration de démonstration (pas le script du lab). Données : data/tiny-lvs.json, l'instance canonique tiny_lvs (format --json du vérificateur LVS) ; le moteur recalcule l'appariement à partir du schéma+layout+liaison avec la règle matchDevices du cœur du cours (tri par point de code sur l'id du layout). data/tiny-lvs-mismatch.json est la même instance avec X1 inversé en nmos — exactement ce que le banc produit quand vous cliquez sur X1."
+ }
+}
