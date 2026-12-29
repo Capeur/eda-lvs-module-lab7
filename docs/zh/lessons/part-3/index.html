@@ -14,18 +14,24 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
 <style>@font-face{font-family:'Fraunces';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/fraunces-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'IBM Plex Mono';font-weight:500;font-style:normal;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}</style>
 <meta name="lesson:title" content="翻转的那一对">
 <meta name="lesson:duration" content="92.4">
-<meta name="lesson:engine" content="5.14.0">
+<meta name="lesson:engine" content="5.14.1">
 <style>
 /* lesson.css — styles for the animated lesson player (lesson-engine.js).
    Layout: one reading column. A 16:9 stage carries the lesson; captions and transport sit under it,
    then chapters and the "your turn" bench. Group colours follow the course labs: the group holding
    the first node name is blue, the next green, then amber and rose; cut edges are red. */
 :root {
-  --bg: #f3f5f2;
+  /* canonical Dark Silicon shell palette (reference/shell-tokens.css) — lesson stage chrome
+     shares the outer-shell tokens verbatim; scene-semantic tokens below stay scene-owned */
+  --bg: #f6f8fb;
   --surface: #ffffff;
-  --ink: #17201c;
-  --muted: #56625c;
-  --line: #d6ddd8;
+  --surface-2: #eef2f6;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #0f766e;
+  --ink: var(--text);
+  --line: var(--border);
   --stage: #fbfcfa;
   --edge: #7a8780;
   --g0: #1d4ed8;
@@ -64,7 +70,8 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531;
+    --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e; --accent: #2dd4bf;
+    --ink: var(--text); --line: var(--border);
     --stage: #111916; --edge: #85938c; --g0: #6f8fff; --g1: #36b39b; --g2: #f59e0b; --g3: #fb7185;
     --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
     --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
@@ -79,7 +86,8 @@ window.addEventListener("storage", function (e) { if (e.key === "site-theme") do
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e1412; --surface: #151d1a; --ink: #e6ece9; --muted: #9ba7a1; --line: #2a3531;
+  --bg: #0d1117; --surface: #161b22; --surface-2: #1c222b; --border: #2b323d; --text: #e6edf3; --muted: #8b949e; --accent: #2dd4bf;
+  --ink: var(--text); --line: var(--border);
   --stage: #111916; --edge: #85938c; --g0: #6f8fff; --g1: #36b39b; --g2: #f59e0b; --g3: #fb7185;
   --cut: #f87171; --heavy: #f59e0b; --copper: #d39a5c; --unplaced: #66758a;
   --tint0: rgba(111, 143, 255, 0.10); --tint1: rgba(54, 179, 155, 0.10);
@@ -254,13 +262,34 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 5vw, 
 .fsbtn { grid-area: fs; align-self: center; width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
 .fsbtn:hover { border-color: var(--ink); }
 .fsbtn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* v5.14.1: auto-hide transport on mobile/fullscreen during playback.
+   When the engine adds .transport-auto-hidden to .player (after 5 s idle while playing on a
+   mobile/touch viewport or in fullscreen), the transport collapses smoothly and the stage expands
+   into the reclaimed height. The .captions bar (a sibling of .transport) stays visible — only the
+   transport is hidden. Tapping the stage or any control reveals it again (engine-managed). */
+.player .transport { transition: max-height .3s ease, opacity .25s ease, padding .3s ease, border-color .3s ease; max-height: 200px; overflow: hidden; }
+.player.transport-auto-hidden .transport { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; border-top-color: transparent; pointer-events: none; }
+/* In pseudo-fullscreen the player is a flex column — let the stage absorb the freed height. */
+html.pseudo-fs .player.transport-auto-hidden .stage { flex: 1 1 auto; width: 100%; max-width: 100%; margin-top: 0; }
+html.pseudo-fs .player.transport-auto-hidden .captions { margin-bottom: 0; }
+/* Native fullscreen: same flex-grow behavior on the stage. */
+.player:fullscreen.transport-auto-hidden .stage,
+.player.transport-auto-hidden:fullscreen .stage { flex: 1 1 auto; aspect-ratio: auto; }
+.player:fullscreen,
+.player.transport-auto-hidden:fullscreen { display: flex; flex-direction: column; }
+.player:fullscreen .stage { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
+.player:fullscreen .captions { flex: 0 0 auto; }
+.player:fullscreen .transport { flex: 0 0 auto; }
 .seg button, .tbtn { font-family: var(--mono); font-size: 13px; padding: 6px 9px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .tbtn { border: 1px solid var(--line); border-radius: 8px; }
 .tbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
-/* v5.6: questions toggle + volume cluster */
-.qbtn[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+/* v5.14.1: Questions toggle — clean filled/outline pill matching the Sounds button (no strikethrough).
+   ON = filled (ink bg, surface text); OFF = outline (muted text, transparent bg). */
+.qbtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.qbtn[aria-pressed="false"] { color: var(--muted); background: transparent; border-color: var(--line); text-decoration: none; }
 .volbox { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; background: var(--surface); }
 .volbox .vbtn { border: 0; background: none; cursor: pointer; font-size: 14px; padding: 4px 2px; line-height: 1; }
 .volbox .vol { width: 90px; accent-color: var(--g0); }
