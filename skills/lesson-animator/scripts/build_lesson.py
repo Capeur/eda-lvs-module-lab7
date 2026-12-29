@@ -26,7 +26,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "5.14.0"  # lesson-animator; stamped into the page as <meta name="lesson:engine"> (build_player.py checks it)
+VERSION = "5.14.1"  # lesson-animator; stamped into the page as <meta name="lesson:engine"> (build_player.py checks it)
                   # 5.14.0: new "match" scene (LVS device matching, learn_lvs Lab 07) — schematic/layout
                   #         device cards side by side, binding arrows, per-pair type verdicts revealed one
                   #         at a time, matched/mismatch counters, flip-a-type try-it bench; the engine

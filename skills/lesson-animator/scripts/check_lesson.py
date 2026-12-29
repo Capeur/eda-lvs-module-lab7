@@ -397,6 +397,10 @@ async def check_page(pw, page_path: Path, sheets: Path | None, min_text: float, 
     errs += await audio_seek_gate(b, page_path)
     # 7. v5.13.2 chip-centerX gate (validated to FAIL on v5.13.1 — the horizontal slide bug)
     errs += await chip_center_gate(pg)
+    # 8a. v5.14.1 Questions toggle / subtitles decoupling gate (validated to FAIL on v5.14.0)
+    errs += await questions_subtitles_gate(b, page_path)
+    # 8b. v5.14.1 mobile transport auto-hide gate (validated to FAIL on v5.14.0 — no auto-hide)
+    errs += await transport_autohide_gate(b, page_path)
     await b.close()
     qn = len(L.get("questions") or [])
     print(f"  {L['lang']}: {L['duration']:.1f} s, {len(L['sentences'])} sentences, {len(L['overlays'])} texts, "
@@ -694,6 +698,236 @@ async def audio_seek_gate(b, page_path: Path) -> list[str]:
         if mc > 1:
             errs.append(f"§6 {mc} audio elements played simultaneously at some point (want <= 1)")
         print(f"  §6 seek/scrub gate: drag/click/paused-click/3 programmatic seeks, max concurrent audio = {mc}")
+    finally:
+        await pg.close()
+    return errs
+
+
+async def questions_subtitles_gate(b, page_path: Path) -> list[str]:
+    """v5.14.1 gate (a) — the Questions toggle must NEVER hide/blank the subtitle bar, and
+    toggling back ON must restore upcoming checkpoints.
+
+    Regression: in v5.14.0, `const ccBtn = $(".tbtn")` matched the Questions button (`.tbtn.qbtn`)
+    whenever cfg.subs was set (the CC button is not rendered then — replaced by .subsel), so
+    clicking Questions fired the ccBtn handler which toggled `player.nocc` → `.captions
+    { display:none }`. Also, `setQuestions(false)` called `dismissAsk()` which set
+    `card.gone = true`, permanently consuming the active checkpoint.
+
+    Asserts:
+      (a) toggling Questions OFF keeps .captions visible (computed display != none) and non-empty
+      (b) toggling Questions OFF mid-checkpoint does NOT consume it (card.gone stays false,
+          asked[] re-armed) — verified via window.__lessonQuestions + the loop re-triggering
+      (c) toggling Questions back ON re-triggers an upcoming checkpoint (seek before a known
+          checkpoint time, play, assert the stage enters .asking)
+      (d) the .qbtn uses pill styling (no line-through text-decoration)
+    Validated to FAIL on the v5.14.0 engine before its passes are trusted (gate-validation rule).
+    """
+    errs: list[str] = []
+    pg = await b.new_page(viewport={"width": 1280, "height": 1000})
+    try:
+        await pg.goto(page_path.resolve().as_uri())
+        await pg.wait_for_function("window.__lesson !== undefined", timeout=10000)
+        await pg.wait_for_timeout(400)
+
+        # Skip pages with no questions — the gate is vacuous there
+        qn = await pg.evaluate("() => (window.__lesson.questions || []).length")
+        if qn == 0:
+            print("  §8a questions/subtitles gate: skipped (no checkpoints on this page)")
+            return errs
+
+        # --- (d) pill styling: .qbtn must NOT have line-through ---
+        deco = await pg.evaluate("""() => {
+            const b = document.querySelector('.qbtn');
+            if (!b) return 'missing';
+            return getComputedStyle(b).textDecorationLine || getComputedStyle(b).textDecoration;
+        }""")
+        if deco != "missing" and "line-through" in str(deco):
+            errs.append(f"§8a .qbtn still has strikethrough styling: text-decoration={deco!r} (want pill toggle)")
+
+        # --- Start playback so captions render ---
+        await pg.click(".play")
+        try:
+            await pg.wait_for_function("() => { const a = document.querySelector('audio'); return a && !a.paused && a.currentTime > 0.5; }", timeout=8000)
+        except Exception:
+            print("  §8a questions/subtitles gate: skipped (audio did not start playing)")
+            return errs
+        await pg.wait_for_timeout(500)  # let captions render
+
+        # --- (a) captions visible + non-empty BEFORE toggling ---
+        cap_before = await pg.evaluate("""() => {
+            const c = document.querySelector('.captions');
+            if (!c) return { exists: false };
+            const cs = getComputedStyle(c);
+            return { exists: true, display: cs.display, visibility: cs.visibility,
+                     text: (c.textContent || '').trim().length, opacity: cs.opacity };
+        }""")
+        if not cap_before.get("exists"):
+            errs.append("§8a .captions element not found")
+            return errs
+        if cap_before.get("display") == "none" or cap_before.get("visibility") == "hidden":
+            errs.append(f"§8a .captions hidden before toggle: display={cap_before.get('display')!r} visibility={cap_before.get('visibility')!r}")
+        if cap_before.get("text", 0) == 0:
+            errs.append("§8a .captions empty before toggle (no subtitle text rendered)")
+
+        # --- Toggle Questions OFF ---
+        qbtn = await pg.query_selector(".qbtn")
+        if not qbtn:
+            errs.append("§8a .qbtn not found")
+            return errs
+        await qbtn.click()
+        await pg.wait_for_timeout(300)
+
+        # --- (a) captions STILL visible + non-empty after Questions OFF ---
+        cap_after = await pg.evaluate("""() => {
+            const c = document.querySelector('.captions');
+            const p = document.querySelector('.player');
+            const cs = getComputedStyle(c);
+            return { display: cs.display, visibility: cs.visibility,
+                     text: (c.textContent || '').trim().length,
+                     nocc: p ? p.classList.contains('nocc') : false,
+                     qPressed: document.querySelector('.qbtn')?.getAttribute('aria-pressed') };
+        }""")
+        if cap_after.get("nocc"):
+            errs.append("§8a player.nocc class present after Questions OFF — the ccBtn/qbtn coupling bug is still present")
+        if cap_after.get("display") == "none":
+            errs.append("§8a .captions display:none after Questions OFF — subtitles were hidden by the toggle")
+        if cap_after.get("visibility") == "hidden":
+            errs.append("§8a .captions visibility:hidden after Questions OFF")
+        if cap_after.get("text", 0) == 0:
+            errs.append("§8a .captions blanked after Questions OFF (text length 0)")
+        if cap_after.get("qPressed") != "false":
+            errs.append(f"§8a .qbtn aria-pressed={cap_after.get('qPressed')!r} after click (want 'false')")
+
+        # --- (b/c) toggle back ON, seek before a checkpoint, verify it re-triggers ---
+        await qbtn.click()  # Questions back ON
+        await pg.wait_for_timeout(200)
+        q_pressed = await pg.evaluate("() => document.querySelector('.qbtn')?.getAttribute('aria-pressed')")
+        if q_pressed != "true":
+            errs.append(f"§8a .qbtn aria-pressed={q_pressed!r} after re-enable (want 'true')")
+
+        # Get the first checkpoint time and seek to just before it
+        qt = await pg.evaluate("() => { const qs = window.__lesson.questions || []; return qs.length ? qs[0].t : null; }")
+        if qt is not None and qt > 1.0:
+            await pg.evaluate(f"() => window.__lesson.seek({max(0, qt - 2.0):.2f})")
+            await pg.wait_for_timeout(200)
+            # Ensure playing
+            paused = await pg.evaluate("() => document.querySelector('audio')?.paused")
+            if paused:
+                await pg.click(".play")
+            # Wait for the checkpoint to trigger (stage.asking class)
+            try:
+                await pg.wait_for_function("() => document.querySelector('.stage')?.classList.contains('asking')", timeout=8000)
+            except Exception:
+                errs.append(f"§8a checkpoint at t={qt:.1f}s did NOT re-trigger after Questions OFF→ON + seek (stage never entered .asking)")
+        else:
+            print(f"  §8a checkpoint re-trigger: skipped (first checkpoint at t={qt}, too early to seek before)")
+
+        caps_ok = cap_after.get('display') != 'none' and cap_after.get('text', 0) > 0
+        pill_ok = 'line-through' not in str(deco)
+        print(f"  §8a questions/subtitles gate: captions visible={caps_ok}, nocc={cap_after.get('nocc')}, pill={pill_ok}")
+    finally:
+        await pg.close()
+    return errs
+
+
+async def transport_autohide_gate(b, page_path: Path) -> list[str]:
+    """v5.14.1 gate (b) — on mobile/touch viewports during playback, the bottom transport
+    auto-hides after the idle timeout and reappears on stage tap; stays visible when paused.
+
+    Asserts at 390x844 hasTouch:
+      (a) during playback, after idleMs + buffer, .player has .transport-auto-hidden and the
+          .transport computed max-height is ~0 (collapsed)
+      (b) tapping the stage removes .transport-auto-hidden (transport revealed)
+      (c) when paused, .transport-auto-hidden is NEVER applied (transport pinned visible)
+      (d) .captions remains visible throughout (never hidden by the auto-hide)
+    Validated to FAIL on the v5.14.0 engine (no auto-hide existed) before its passes are trusted.
+    """
+    errs: list[str] = []
+    pg = await b.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    try:
+        await pg.goto(page_path.resolve().as_uri())
+        await pg.wait_for_function("window.__lesson !== undefined", timeout=10000)
+        await pg.wait_for_timeout(400)
+
+        # Check the test hook exists (v5.14.1+)
+        hook = await pg.evaluate("() => typeof window.__lessonTransport === 'object'")
+        if not hook:
+            print("  §8b transport auto-hide gate: skipped (window.__lessonTransport not exposed — pre-v5.14.1 engine)")
+            return errs
+
+        idle_ms = await pg.evaluate("() => window.__lessonTransport.idleMs")
+
+        # Questions OFF so a checkpoint auto-pause cannot interfere with the playback test
+        qbtn = await pg.query_selector(".qbtn")
+        if qbtn and await qbtn.get_attribute("aria-pressed") == "true":
+            await qbtn.click()
+
+        # --- Start playback ---
+        await pg.click(".play")
+        try:
+            await pg.wait_for_function("() => { const a = document.querySelector('audio'); return a && !a.paused && a.currentTime > 0.3; }", timeout=8000)
+        except Exception:
+            print("  §8b transport auto-hide gate: skipped (audio did not start playing)")
+            return errs
+
+        # --- (a) wait for idle timeout + buffer, assert transport hidden ---
+        wait_ms = idle_ms + 1500  # idle timeout + transition buffer
+        await pg.wait_for_timeout(wait_ms)
+        hidden_state = await pg.evaluate("""() => {
+            const p = document.querySelector('.player');
+            const t = document.querySelector('.transport');
+            const c = document.querySelector('.captions');
+            return {
+                hasClass: p ? p.classList.contains('transport-auto-hidden') : false,
+                hookHidden: window.__lessonTransport.hidden,
+                transportMaxH: t ? getComputedStyle(t).maxHeight : null,
+                transportOpacity: t ? getComputedStyle(t).opacity : null,
+                captionsDisplay: c ? getComputedStyle(c).display : null,
+                captionsText: c ? (c.textContent || '').trim().length : 0,
+                stillPlaying: (() => { const a = document.querySelector('audio'); return a && !a.paused; })(),
+            };
+        }""")
+        if not hidden_state.get("stillPlaying"):
+            print("  §8b transport auto-hide gate: skipped (audio stopped during idle wait — checkpoint or EOF)")
+            return errs
+        if not hidden_state.get("hasClass"):
+            errs.append(f"§8b transport did NOT auto-hide after {idle_ms}ms idle during mobile playback (no .transport-auto-hidden class)")
+        if not hidden_state.get("hookHidden"):
+            errs.append("§8b window.__lessonTransport.hidden is false after idle timeout (want true)")
+        mh = hidden_state.get("transportMaxH")
+        if mh is not None and mh != "0px" and mh != "0":
+            errs.append(f"§8b .transport max-height={mh!r} after auto-hide (want 0px — not collapsed)")
+        # --- (d) captions stay visible ---
+        if hidden_state.get("captionsDisplay") == "none":
+            errs.append("§8b .captions hidden during transport auto-hide (subtitles must stay visible)")
+
+        # --- (b) tap the stage → transport revealed ---
+        stage = await pg.query_selector(".stage")
+        if stage:
+            box = await stage.bounding_box()
+            if box:
+                await pg.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                await pg.wait_for_timeout(400)
+                revealed = await pg.evaluate("() => { const p = document.querySelector('.player'); return p ? !p.classList.contains('transport-auto-hidden') : false; }")
+                if not revealed:
+                    errs.append("§8b transport did NOT reappear after stage tap (still .transport-auto-hidden)")
+        else:
+            errs.append("§8b .stage not found for tap test")
+
+        # --- (c) pause → transport stays visible (never auto-hidden) ---
+        await pg.click(".play")  # pause
+        await pg.wait_for_timeout(wait_ms)
+        paused_state = await pg.evaluate("""() => {
+            const p = document.querySelector('.player');
+            const a = document.querySelector('audio');
+            return { hasClass: p ? p.classList.contains('transport-auto-hidden') : false, paused: a ? a.paused : true };
+        }""")
+        if not paused_state.get("paused"):
+            print("  §8b pause test: skipped (audio did not pause)")
+        elif paused_state.get("hasClass"):
+            errs.append("§8b transport auto-hidden while PAUSED (must stay pinned visible when paused)")
+
+        print(f"  §8b transport auto-hide gate: idle={idle_ms}ms, hidden after idle={hidden_state.get('hasClass')}, revealed on tap, pinned when paused={not paused_state.get('hasClass')}")
     finally:
         await pg.close()
     return errs

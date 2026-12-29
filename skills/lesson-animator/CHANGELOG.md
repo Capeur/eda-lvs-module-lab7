@@ -9,6 +9,44 @@ auto-lab's own pipeline rules live in `../auto-lab/SKILL.md` (standing sections,
 entry asserted the desktop transport kept the "same visual rhythm as before" without measuring, and
 the desktop regression shipped).
 
+## 5.14.1 — 2026-12-29 (engine: UX fixes — Questions toggle decoupling, mobile transport auto-hide, Lab 4 camera feel restore)
+- **Fix 1 — Questions toggle decoupled from subtitles.** Root cause: `const ccBtn = $(".tbtn")`
+  (lesson-engine.js) selected the FIRST `.tbtn` in the DOM. The Questions button carries
+  `class="tbtn qbtn"` — when `cfg.subs` is set (labs with subtitle tracks), the CC button is NOT
+  rendered (replaced by the `.subsel` label), so `$(".tbtn")` matched the **Questions button**.
+  Clicking Questions fired BOTH the ccBtn handler (toggling `player.nocc` → `.player.nocc .captions
+  { display: none; }` hid the subtitle bar) AND the qbtn handler (toggling questions). Fixed by:
+  (a) `ccBtn = $(".tbtn:not([data-act])")` — only matches the true CC button; (b) `dismissAsk(consume)`
+  — when the Questions toggle turns OFF mid-checkpoint, `dismissAsk(false)` re-arms
+  `asked[askIdx]=false` and resets the card instead of permanently consuming it (`card.gone=true`);
+  toggling back ON lets the loop re-trigger upcoming checkpoints and seeking back re-arms earlier
+  ones via `resetAsk()`; (c) CSS: `.qbtn[aria-pressed="false"]` strikethrough replaced with a clean
+  filled/outline pill matching the Sounds button (`.sbtn`) pattern + `aria-pressed`.
+- **Fix 2 — mobile/fullscreen transport auto-hide.** On mobile/touch viewports (≤640px or coarse
+  pointer) and in fullscreen (native or pseudo), the bottom `.transport` bar auto-hides after 5 s
+  of inactivity WHILE PLAYING (`TRANSPORT_IDLE_MS = 5000`). The `.captions` subtitle bar (a sibling
+  of `.transport`) stays visible. Reveal triggers: tap anywhere on the stage/player, any transport
+  control interaction, pause, scrub, or an active Pause & Predict checkpoint (`stage.asking`).
+  CSS: `.player.transport-auto-hidden .transport` collapses via `max-height: 0; opacity: 0` with a
+  0.3s ease transition; in pseudo-fs/native fullscreen the stage flex-grows into the reclaimed
+  height. Test hook: `window.__lessonTransport = { hidden, show, scheduleHide, idleMs }`.
+- **Fix 3 — pattern-scene camera restored to Lab 4 (v5.11.0) feel.** Diff vs Lab 4
+  (`eda-pattern_matching-module-lab4/docs/lessons/lesson-engine.js`, v5.11.0): Lab 4 used the
+  default cubic in-out `ease` (`4p³` / `1-(-2p+2)³/2`, peak velocity 1.5× at midpoint) with
+  `mixArr` (component-wise `[x,y,w,h]` lerp) and no safe-zone clamp. v5.14.0's pattern scene
+  overrode the easing to `easeCam` (smootherstep `6p⁵-15p⁴+10p³`, peak velocity 1.875×) — the
+  ONLY scene besides match carrying this override (graph/floorplan/placement/routing all use the
+  default cubic ease). Fix: removed the `ease: (p) => cx.easeCam(p)` override from the pattern
+  scene camera track (line ~4198), restoring the default cubic ease. `mixCam` (center-locked
+  cx,cy,scale) and `clampCamera` (vertical/scale-only safe-zone) are KEPT — they are load-bearing
+  for the §7 horizontal-drift and §3b headline-overlap invariants. `DUR_CAM=1.3s` and `shotOf`
+  margins (40/80/26) are unchanged from Lab 4. §6 seek/audio invariants untouched (no changes to
+  the seek/scrub code path).
+- **New Playwright regression gates in check_lesson.py:** (a) Questions OFF keeps subtitles visible
+  + non-empty; Questions ON re-triggers an upcoming/sought checkpoint; (b) 390×844 mobile
+  playback: transport auto-hides after the idle timeout and reappears on stage tap; stays visible
+  when paused. Both validated FAIL on the v5.14.0 engine before passing on v5.14.1.
+
 ## 5.14.0 — 2026-12-28 (engine: new "match" scene — LVS device matching, learn_lvs Lab 07 "device-match")
 - **What/why:** LVS device-matching labs (learn_lvs) had no scene. The match scene draws two columns of
   device cards (schematic left, layout right; each card = id + type badge + pin→net mono labels), curved

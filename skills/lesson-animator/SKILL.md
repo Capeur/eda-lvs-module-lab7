@@ -3,7 +3,7 @@ name: lesson-animator
 description: Turn one part of an eda-learning lab's narration into an animated, interactive lesson page drawn live in the browser and synced to the voice (word-timed text, zooms, counters, auto-pause "pause and guess", click-to-try, EN/FR/ZH from one storyboard), with natural pauses and optional MP4 export. Six scenes: "graph" (partitioning/clustering - nodes, splits, cut), "floorplan" (floorplanning - B*-tree + blocks dropping onto the skyline), "placement" (placement - cells and net boxes on a chip floor, SA run replayed move by move), "routing" (detailed routing - track grid, blockages, cell pins, access points), "pattern" (DRC pattern matching - layered rectangles, min-space edge-pair and min-width rules, measurement overlays, violation markers) and "match" (LVS device matching - schematic/layout device cards, binding arrows, per-pair type verdicts, matched/mismatch counters). Use when asked for a dynamic or animated video/lesson for a lab, or to add one next to the site's video parts.
 ---
 
-# Lesson animator (version 5.14.0)
+# Lesson animator (version 5.14.1)
 
 Full dated history — including the measured before/after metrics every engine entry must
 carry — lives in [CHANGELOG.md](CHANGELOG.md).
@@ -14,7 +14,13 @@ carry — lives in [CHANGELOG.md](CHANGELOG.md).
 metrics** (widths in px/%, heights, stage %) — an unmeasured claim is how regressions ship
 (proven: v5.10.0's CHANGELOG asserted the desktop transport kept the "same visual rhythm as
 before" without measuring, and the desktop regression shipped). Current engine version:
-`VERSION` in `scripts/build_lesson.py` (5.14.0). Latest entries: **5.14.0** new "match" scene — LVS
+`VERSION` in `scripts/build_lesson.py` (5.14.1). Latest entries: **5.14.1** UX fixes — Questions
+toggle decoupled from subtitles (the $(".tbtn") selector matched the Questions button when cfg.subs
+was set, hiding captions on every toggle) + checkpoint re-arming on toggle OFF (dismissAsk(false)
+re-arms instead of consuming) + pill-style toggle matching Sounds; mobile/fullscreen transport
+auto-hide after 5s idle while playing (tap to reveal, pinned when paused/scrubbing/asking);
+pattern-scene camera restored to Lab 4 cubic in-out ease (was smootherstep easeCam override);
+**5.14.0** new "match" scene — LVS
 device matching (learn_lvs Lab 07): schematic/layout device cards side by side, binding arrows,
 per-pair type verdicts revealed one at a time, matched/mismatch counters, flip-a-type try-it bench;
 engine recomputes the match with the course core's matchDevices rule (code-point sort, NOT

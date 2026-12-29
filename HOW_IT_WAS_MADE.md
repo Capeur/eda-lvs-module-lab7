@@ -36,12 +36,12 @@ executes **hard gate scripts directly** — not relying on the session having wi
 | Stage | Session work | Hard gates run by the runner |
 |---|---|---|
 | **1** Audit | `audit_lab.py`, golden cross-checks, `UPGRADE_NOTES.md` | File existence + clone boundary check |
-| **2** Content | Checker `*_check.py` with `--json` for the scene | Checker PASS + `--vs-node` 0-DELTA |
+| **2** Content | Deterministic checker `*_check.py` with `--json` scene data contract | Checker PASS + `--vs-node` 0-DELTA |
 | **3** Script | `transcript.md` (5 parts), `LESSON_PLANS.md`, `stage3_facts.py` | `lint_transcript.py` + facts script PASS |
-| **4** Browser lab | Self-contained lab rebuild (UX v2: direct manipulation, ≤5 challenges, Spotlight Tutorial, Contextual Hints, vendored `lab-src/`) | `test_model_vs_checker.py` + `test_lab_playwright.py` |
+| **4** Browser lab | Self-contained lab rebuild (Dark Silicon Lab UX v2: canonical `shell-tokens.css`, 5-step progression, direct manipulation, ≤5 challenges, Spotlight Tutorial, Smart Contextual Hints, vendored `lab-src/`) | `test_model_vs_checker.py` + `test_lab_playwright.py` |
 | **5** Trilingual site | Scaffold from template, EN/FR/ZH shells, `shell-tokens.css` verbatim, bidirectional nav, wire all hard checks into `test_site.py` | `check_sentences.py` + `test_site.py` + `test_lab_site.py` + **`check_section_parity.py` + `check_bidirectional_nav.py` + `check_lab_initial_state.py` + `check_theme_parity.py` + `check_spotlight_tutorial.py`** |
-| **5b** Animated lessons | One session per part: storyboard → draft → voice (EN/FR/ZH) → build → player | `check_lesson.py` on **EN+FR+ZH** (incl. §3b overlap, §6 seek/audio, §7 drift) + `viewport_audit.py` after the part loop |
-| **6** Final check | Rebuild, `WHAT_CHANGED.md`, `HOW_IT_WAS_MADE.md` | `viewport_audit.py` + **all hard checks (a)–(d) re-run** + `check_lesson.py` on every part × every language + `test_last_question_parallel.py` |
+| **5b** Animated lessons | One session per part: storyboard → draft → voice (EN/FR/ZH) → build → player; lesson-animator **v5.14.1**, FR/ZH localization delegated to `lab-localizer` on **flash-fast** | `check_lesson.py` on **EN+FR+ZH** (incl. §3b overlap, §6 seek/audio, §7 drift, §8a/§8b UX gates) + `viewport_audit.py` after the part loop |
+| **6** Final check + publish | Rebuild, `WHAT_CHANGED.md`, `HOW_IT_WAS_MADE.md`; Gate 6 auto-publish (commit → push → GitHub Pages) | `viewport_audit.py` + **all hard checks (a)–(d) re-run** (bidirectional nav, initial state, theme/WCAG contrast, Spotlight tutorial) + `check_lesson.py` on every part × every language + `test_last_question_parallel.py` |
 
 ### The lesson engine: `skills/lesson-animator/`
 
@@ -50,15 +50,15 @@ animated, interactive lesson page drawn live in the browser and synced to the vo
 provides:
 
 - The **`match` scene** ([`engine/lesson-engine.js`](skills/lesson-animator/engine/lesson-engine.js),
-  v5.14.0): two columns of device cards (schematic left, layout right), curved binding arrows,
+  introduced in v5.14.0, current engine **v5.14.1**): two columns of device cards (schematic left, layout right), curved binding arrows,
   per-pair ✓/✗ type verdicts revealed one at a time, matched/mismatch counters, flip-a-type try-it bench.
   The engine recomputes the match with the course core's `matchDevices` rule (code-point sort) and
   verifies the data file's `match` block both ways (0-DELTA).
 - **Build pipeline** ([`scripts/`](skills/lesson-animator/scripts/)): `build_lesson.py` (storyboard +
   timing + audio → lesson page), `build_player.py` (all-parts player with Part 1 auto-load, top-bar
   lab link, theme sync), `check_lesson.py` (0 errors / 0 warnings gate incl. §3b headline-overlap,
-  §6 seek/scrub audio, §7 horizontal-drift), `voice_build.py` (edge-tts word-exact timings, resumable
-  per-sentence cache).
+  §6 seek/scrub audio, §7 horizontal-drift, §8a/§8b Questions-toggle + mobile-transport gates),
+  `voice_build.py` (edge-tts word-exact timings, resumable per-sentence cache).
 - **Canonical design tokens** ([`reference/shell-tokens.css`](skills/lesson-animator/reference/shell-tokens.css)):
   the Dark Silicon palette declared verbatim on every outer surface (Home, Player, Lesson chrome, Lab),
   enforced by `check_theme_parity.py`.
@@ -122,9 +122,13 @@ details in [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md).
 ## 1. Skill & Engine Provenance
 
 - `~/.vibe/skills` git commit at build time: **`628b1d933241e000266d32f0d3ecf46852228fb8`** (match scene
-  v5.14.0); at publish time (after the Step 7 fold-ins, section 5): **`ffde55f1b4ffa8a06b5d0ac97fa80bed6e99144d`**
+  v5.14.0); at publish time (after the Step 7 fold-ins, section 5): **`ffde55f1b4ffa8a06b5d0ac97fa80bed6e99144d`**;
+  at the v5.14.1 engine rollout + skills-snapshot refresh (section 5, item 6): **`37b7f2a0d7aff64ccc7f814bca7c87afb1cf5f8f`**
   (`git -C ~/.vibe/skills rev-parse HEAD`).
-- lesson-animator **`VERSION = "5.14.0"`** (`~/.vibe/skills/lesson-animator/scripts/build_lesson.py`).
+- lesson-animator **`VERSION = "5.14.0"`** at build time; **`VERSION = "5.14.1"`** since the v5.14.1 engine
+  rollout (site commit `3a3ab8a`, skills commit `37b7f2a`) — (`~/.vibe/skills/lesson-animator/scripts/build_lesson.py`).
+- Skills snapshot in [`skills/`](skills/): refreshed against skills commit **`37b7f2a`** / lesson-animator
+  **v5.14.1** — see [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md) (initial export at `ed3d373` / v5.14.0, site commit `3c44d91`).
 - Course `learn_lvs`, module `module03-01-device-match`, tool `device-match`, **Lab 07**, scene `match`.
 - Teacher clone `/home/capeur/Documents/3A/SJTU/VLSI_Mort/test2/eda-learning-lab07` — read-only source repo: never committed, branched or pushed.
 - **Voices:** EN `en-US-AndrewMultilingualNeural`, FR `fr-FR-RemyMultilingualNeural`, both at **−4 %** rate; ZH subtitles via `zh-CN-YunxiNeural` (subs only). Built in Stage 5b by the user (long media runs, skill rule 7).
@@ -268,3 +272,18 @@ Two skills commits bracket this build:
    check_spotlight_tutorial.py 93/0, nav 87/0, initial-state 24/0, theme-parity 90/0,
    viewport_audit 189/0; sha256 proof: only the 12 `docs/*/tools/device-match/*` lab files
    changed (+3 new `spotlight-tour.js`), 0 lesson part HTML / .m4a / timing / player files touched.
+6. **Lesson-engine v5.14.1 rollout + skills-snapshot refresh (site commit `3a3ab8a`, snapshot refresh
+   in this commit): skills commit `37b7f2a0d7aff64ccc7f814bca7c87afb1cf5f8f`** — three engine fixes
+   rolled out to all 15 lesson parts (EN+FR+ZH) with ZERO TTS: **Fix 1** Questions toggle decoupled
+   from subtitles (`$(".tbtn")` had matched the Questions button when `cfg.subs` was set, hiding
+   captions; fixed with `$(".tbtn:not([data-act])")`, `dismissAsk(consume=false)` re-arming
+   checkpoints on toggle OFF, pill-style toggle); **Fix 2** mobile/fullscreen transport auto-hide
+   after 5 s idle while playing (tap to reveal, pinned when paused/scrubbing/asking); **Fix 3**
+   pattern-scene camera restored to the Lab 4 cubic in-out ease (was a smootherstep `easeCam`
+   override). New Playwright gates §8a (Questions/subtitles decoupling) and §8b (mobile transport
+   auto-hide) in `check_lesson.py`, both gate-validated FAIL on the v5.14.0 engine before passing.
+   Verification (all exit 0): `check_lesson.py` 15/15 parts EN+FR+ZH, 0 errors; `test_site.py`
+   294 checks, 0 failed; `viewport_audit.py` 189 checks, 0 failed; sha256 proof: 0 `.m4a`,
+   0 `timing-*.json`, 0 `subs-*.json` changed (95 files verified identical). The bundled
+   [`skills/`](skills/) snapshot was refreshed against this skills commit (6 `lesson-animator/`
+   files updated, same public-safe sanitization — see [`skills/SNAPSHOT.md`](skills/SNAPSHOT.md)).

@@ -778,15 +778,18 @@
       questionsOn = !!on;
       try { localStorage.setItem(QKEY, questionsOn ? "1" : "0"); } catch (e) { /* storage blocked */ }
       syncQBtn();
-      // toggling OFF while a checkpoint card is open: dismiss it at once and resume playback
-      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(); play(); }
+      // v5.14.1: toggling OFF while a checkpoint card is open dismisses it WITHOUT consuming it
+      // (dismissAsk(false) re-arms asked[askIdx]=false). While OFF the loop's `if (questionsOn && …)`
+      // gate prevents any checkpoint from triggering; toggling back ON restores upcoming checkpoints
+      // and seeking back re-arms earlier ones via resetAsk().
+      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(false); play(); }
     }
     if (qbtn) qbtn.addEventListener("click", () => setQuestions(!questionsOn));
     window.addEventListener("storage", (e) => {
       if (e.key !== QKEY) return;
       questionsOn = e.newValue == null ? true : e.newValue === "1";
       syncQBtn();
-      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(); play(); }
+      if (!questionsOn && stage.classList.contains("asking")) { dismissAsk(false); play(); }
     });
     syncQBtn();
     window.__lessonQuestions = { get on() { return questionsOn; }, set: setQuestions };
@@ -1017,13 +1020,18 @@
     /** Dismiss the question overlay right now: unpin "asking" and hide the asked card for good. Every resume
      *  path (transport Play, Space, Continue, Skip, a "play" order from the player) goes through here, so the
      *  card can never stay on screen while the lesson plays. */
-    function dismissAsk() {
+    // v5.14.1: dismissAsk(consume) — when consume is false (the Questions toggle turning OFF mid-
+    // checkpoint), the card is hidden and the checkpoint is RE-ARMED (asked[askIdx] = false) instead
+    // of being permanently consumed (card.gone = true). Toggling Questions back ON then lets the
+    // loop re-trigger it cleanly, and seeking back re-arms earlier checkpoints via resetAsk().
+    function dismissAsk(consume = true) {
       resumeTimers.forEach((tm, i) => { if (tm) { clearTimeout(tm); resumeTimers[i] = 0; } });
       stopReaction();   // v5.7: abort any in-flight reaction audio + micro-animation at once
       stage.classList.remove("asking");
       if (askIdx >= 0) {
         const card = OV.find((o) => o.type === "question" && o.qi === askIdx);
-        if (card) card.gone = true;
+        if (consume) { if (card) card.gone = true; }
+        else { asked[askIdx] = false; if (card) clearCard(card); }
       }
       askIdx = -1;
       syncLive();
@@ -1155,6 +1163,69 @@
     au.addEventListener("pause", () => { playBtn.textContent = "▶"; playBtn.setAttribute("aria-label", T.play); render(clock()); });
     au.addEventListener("seeked", () => render(clock()));
     au.addEventListener("ended", () => { const b = $(".bench"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); });
+
+    /* ---------------- v5.14.1: auto-hide transport on mobile/fullscreen during playback ----------------
+     * On mobile/touch viewports (≤640px or coarse pointer) and in fullscreen (native or pseudo), the
+     * bottom transport + scrubber auto-hide after 5 s of inactivity WHILE PLAYING, letting the stage
+     * expand into the reclaimed height. Subtitles (the .captions bar, a sibling of .transport inside
+     * .player) stay visible and cleanly positioned at the bottom — only .transport is hidden.
+     * Reveal triggers: tap anywhere on the stage, any control interaction, pause, scrub, or an active
+     * Pause & Predict checkpoint (stage.asking). The 5 s idle timer resets on every interaction. */
+    const transportEl = $(".transport");
+    const playerRoot = $(".player");
+    let transportIdleTimer = 0;
+    const TRANSPORT_IDLE_MS = 5000;
+    const isMobileOrFs = () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return true;
+      if (document.documentElement.classList.contains("pseudo-fs")) return true;
+      try {
+        return matchMedia("(max-width: 640px)").matches || matchMedia("(pointer: coarse)").matches;
+      } catch (e) { return false; }
+    };
+    const transportShouldStayVisible = () => {
+      if (au.paused || au.ended) return true;                       // paused/ended: always visible
+      if (stage.classList.contains("asking")) return true;           // checkpoint open: always visible
+      if (scrubbing) return true;                                     // mid-scrub: always visible
+      return false;
+    };
+    function showTransport() {
+      if (transportIdleTimer) { clearTimeout(transportIdleTimer); transportIdleTimer = 0; }
+      if (playerRoot) playerRoot.classList.remove("transport-auto-hidden");
+    }
+    function scheduleTransportHide() {
+      if (transportIdleTimer) { clearTimeout(transportIdleTimer); transportIdleTimer = 0; }
+      if (!isMobileOrFs() || transportShouldStayVisible()) { showTransport(); return; }
+      transportIdleTimer = setTimeout(() => {
+        transportIdleTimer = 0;
+        if (!transportShouldStayVisible() && isMobileOrFs() && playerRoot) {
+          playerRoot.classList.add("transport-auto-hidden");
+        }
+      }, TRANSPORT_IDLE_MS);
+    }
+    // Reveal on any tap/click on the stage or player card
+    if (playerRoot) {
+      playerRoot.addEventListener("pointerdown", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+    }
+    // Reset the idle timer on any control interaction inside the transport
+    if (transportEl) {
+      transportEl.addEventListener("pointerdown", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+      transportEl.addEventListener("input", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+      transportEl.addEventListener("change", () => { showTransport(); scheduleTransportHide(); }, { passive: true });
+    }
+    // Play → start the idle countdown; pause/ended/asking → pin visible
+    au.addEventListener("play", () => scheduleTransportHide());
+    au.addEventListener("pause", () => showTransport());
+    au.addEventListener("ended", () => showTransport());
+    // Fullscreen changes re-evaluate the mobile/fs condition
+    document.addEventListener("fullscreenchange", () => { showTransport(); if (!au.paused) scheduleTransportHide(); });
+    document.addEventListener("webkitfullscreenchange", () => { showTransport(); if (!au.paused) scheduleTransportHide(); });
+    // Expose for Playwright regression checks
+    window.__lessonTransport = {
+      get hidden() { return playerRoot ? playerRoot.classList.contains("transport-auto-hidden") : false; },
+      show: showTransport,
+      scheduleHide: scheduleTransportHide,
+      idleMs: TRANSPORT_IDLE_MS,
+    };
     // v5.13.1: scrub WITHOUT the audio stutter. Measured on the v5.13.0 build: a drag while playing set
     // au.currentTime 6 times (ALL while playing — every set flushes the audio pipeline: the audible
     // stutter) and a single track click set it TWICE to the same value ("input" + "change" — the second
@@ -1306,7 +1377,13 @@
     })();
     window.__lessonAudio = VOL;   // test hook
     au.addEventListener("loadedmetadata", () => setRate(rate));
-    const ccBtn = $(".tbtn"), playerEl = $(".player"), subSel = $(".subsel select");
+    // v5.14.1: the CC button is the .tbtn WITHOUT a data-act attribute — the Questions button also
+    // carries .tbtn (class="tbtn qbtn" data-act="qtoggle"), so a bare $(".tbtn") matched whichever
+    // came first in the DOM. When cfg.subs is set the CC button is NOT rendered (replaced by the
+    // .subsel label), so $(".tbtn") matched the QUESTIONS button and its click handler toggled
+    // player.nocc — hiding the subtitle bar every time Questions was toggled. Fixed by excluding
+    // any .tbtn that carries a data-act attribute.
+    const ccBtn = $(".tbtn:not([data-act])"), playerEl = $(".player"), subSel = $(".subsel select");
     if (ccBtn) ccBtn.addEventListener("click", () => { const on = ccBtn.getAttribute("aria-pressed") !== "true"; ccBtn.setAttribute("aria-pressed", String(on)); playerEl.classList.toggle("nocc", !on); });
     if (subSel) {
       // one choice for every part and both voices: "off", or a language (the voice's language = word-by-word)
@@ -4118,7 +4195,15 @@
 
     /* ---- tracks ---- */
     const tracks = {
-      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p), ease: (p) => cx.easeCam(p) }, // v5.13.2: (cx,cy,scale) + v5.13.1 critically damped ease (closures: assigned after scenes mount)
+      // v5.14.1: restored the Lab 4 (v5.11.0) camera feel — the default cubic in-out `ease`
+      // (4p³ / 1-(-2p+2)³/2) instead of the v5.13.1 smootherstep `easeCam` override. The pattern
+      // scene was the ONLY scene (with match) carrying the easeCam override; graph/floorplan/
+      // placement/routing always used the default cubic ease. mixCam (center-locked cx,cy,scale)
+      // and clampCamera (vertical/scale-only safe-zone) are KEPT — they are load-bearing for the
+      // §7 horizontal-drift and §3b headline-overlap invariants. Measured difference: cubic ease
+      // peaks at 1.5× mean velocity (midpoint), smootherstep at 1.875× — the cubic feels more
+      // gradual at the endpoints, matching the Lab 4 zoom feel.
+      camera: { init: "full", conv: camOf, dur: 1.3, mix: (a, b, p) => cx.mixCam(a, b, p) }, // v5.14.1: default cubic ease (Lab 4 feel); mixCam + clampCamera kept for §7/§3b
       focus: { init: "all", conv: (v) => (v == null || v === "all" ? null : (Array.isArray(v) ? v : [v]).map(String)), dur: 0.5, mix: null },
       hl: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },
       edges: { init: [], conv: (v) => (v == null ? [] : Array.isArray(v) ? v : [v]).map(String), dur: 0.4, mix: null },

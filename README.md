@@ -64,6 +64,7 @@ and preserves the theme.
 
 ## Status
 
-Stage 5 (site) done — EN/FR/ZH shells, lab copies and tests green. Stage 5b (the five animated
-lessons, one conversation per part) and Stage 6 (hand-off, `HOW_IT_WAS_MADE.md`, publish) follow.
-The ZH transcript is machine translation: a native reader must check it before publishing.
+Published — all pipeline stages done: EN/FR/ZH shells, the interactive lab, the five animated
+lessons (lesson-animator v5.14.1, `match` scene), and all Stage 5/5b/6 gates green
+(`HOW_IT_WAS_MADE.md` §4 has the full evidence table). The ZH transcript is machine translation:
+a native reader must check it.
